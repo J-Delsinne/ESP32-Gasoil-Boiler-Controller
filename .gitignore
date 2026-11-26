@@ -1,0 +1,17 @@
+# Local tooling and build output
+.venv/
+.pio/
+.vscode/
+node_modules/
+__pycache__/
+*.pyc
+
+# Generated from web/index.html before every firmware build (firmware/tools/embed_web.py)
+firmware/src/web_index.h
+
+# Editor / assistant settings
+.claude/
+
+# OS
+Thumbs.db
+.DS_Store

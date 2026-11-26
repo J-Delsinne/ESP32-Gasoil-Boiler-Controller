@@ -1,0 +1,70 @@
+{
+  "_uitleg": "Alle maten in millimeter. Pas hier een maat aan en voer daarna .\\maak-modellen.ps1 uit; alle STL-bestanden en beelden worden dan opnieuw gemaakt. De maten van de drie borden dienen alleen nog voor de tekening van de kast: de afstandsbussen zijn los en verstelbaar.",
+
+  "kast": {
+    "breedte_binnen": 280,
+    "hoogte_binnen": 287,
+    "diepte_binnen": 95,
+    "wand": 3.2,
+    "wartels_230v": 4,
+    "wartels_laagspanning": 8
+  },
+
+  "din_rail": {
+    "lengte": 264,
+    "hoogte_midden": 85
+  },
+
+  "relaisbord": {
+    "_bron": "SunFounder TS0012 datasheet: 134,6 x 53,6 x 19,5 mm, gaten 3,1 mm",
+    "lengte": 134.6,
+    "breedte": 53.6,
+    "gat_afstand_lang": 129.0,
+    "gat_afstand_kort": 48.0,
+    "meet_na": "gat_afstand_lang en gat_afstand_kort (hart op hart)"
+  },
+
+  "esp32_klemmenbord": {
+    "_bron": "Gangbaar schroefklemmenbord voor ESP32 met 38 pinnen: ca. 77 x 63 mm",
+    "lengte": 77.0,
+    "breedte": 63.0,
+    "gat_afstand_lang": 70.0,
+    "gat_afstand_kort": 56.0,
+    "meet_na": "alle vier de maten, zodra je het bord in huis hebt"
+  },
+
+  "optocouplermodule": {
+    "_bron": "3-kanaals 220 V AC optocouplermodule (4 ingangsklemmen, 5 uitgangsklemmen). Maat geschat op de foto: ca. 64 x 41 mm",
+    "lengte": 64.0,
+    "breedte": 41.0,
+    "gat_afstand_lang": 58.0,
+    "gat_afstand_kort": 35.0,
+    "meet_na": "alle vier de maten, zodra je de module in huis hebt"
+  },
+
+  "schroeven": {
+    "voorboor_m3": 2.7,
+    "doorvoer_m3": 3.4,
+    "voorboor_m4": 3.4,
+    "doorvoer_m4": 4.4
+  },
+
+  "tanksensor": {
+    "_bron": "DFRobot A02YYUW maattekening: huis 63,6 x 29,6 x 12,5 mm, ogen 72,6 mm hart op hart, gaten 3,2 mm, twee omvormers 18 mm op 34 mm van elkaar",
+    "_tank": "Vrije opening van de tank, opgemeten op 21-11-2026: hals met buitendraad. De basis is een schroefkap met binnendraad die over de hals draait.",
+    "draad": "100x8",
+    "hals_binnendiameter": 73,
+    "hals_kerndiameter": 82,
+    "draad_buitendiameter": 100,
+    "draad_spoed": 8,
+    "hals_hoogte": 35,
+    "draad_speling": 0.8,
+    "tand_diepte": 3.5,
+    "kap_diepte": 30,
+    "wand": 4.4,
+    "_uitleg_speling": "draad_speling = ruimte rondom tussen de hals en de kap (groter = losser). tand_diepte = hoe ver de draad van de kap naar binnen steekt. kap_diepte = hoe ver de kap over de hals schuift, in hele millimeters.",
+    "meet_na": "print eerst de draadtest en pas de ring op de hals"
+  },
+
+  "leidingdiameters": [15, 18, 22, 28, 35]
+}

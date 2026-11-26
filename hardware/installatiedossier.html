@@ -1,0 +1,746 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mazoutketel installatiedossier</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+  /* Opbouw: een werkdossier zoals een installatietekening. Smalle leeskolom, schema's op volle breedte
+     met elk een eigen legende; draadkleuren zijn de echte aderkleuren. */
+  :root {
+    --bg: #f3f6f9; --surface: #ffffff; --raised: #eef2f6; --ink: #15202b; --muted: #57646f; --line: #d3dbe3;
+    --accent: #1d5fc2; --warn-bg: #fff4dc; --warn-line: #e0a52b; --warn-ink: #5a4208;
+    --w-l: #8a5425; --w-n: #1c6fd4; --w-pe: #2b9a43; --w-gnd: #27323d; --w-5: #dd7700; --w-33: #8a4bc4; --w-data: #0a9584; --w-hot: #d23a3a;
+    --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0e1318; --surface: #161c23; --raised: #1d252e; --ink: #e7ecf1; --muted: #95a2af; --line: #2b3540;
+      --accent: #72abff; --warn-bg: #2e2510; --warn-line: #b98a2a; --warn-ink: #f0dba8;
+      --w-l: #c8905a; --w-n: #62a8ff; --w-pe: #62d17d; --w-gnd: #c5ced7; --w-5: #ffab52; --w-33: #bb93f5; --w-data: #45d3c2; --w-hot: #ff7070;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 var(--sans); padding: 28px 16px 80px; }
+  .wrap { max-width: 920px; margin: 0 auto; display: flex; flex-direction: column; gap: 34px; }
+  header .eyebrow { font: 600 12px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+  h1 { font-size: clamp(28px, 5vw, 40px); line-height: 1.1; letter-spacing: -.02em; margin: 10px 0 10px; text-wrap: balance; }
+  header p { color: var(--muted); max-width: 62ch; margin: 0; }
+  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin: 20px 0 0; }
+  .facts div { background: var(--surface); padding: 12px 14px; min-width: 0; }
+  .facts dt { font: 500 11px/1.2 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .facts dd { margin: 4px 0 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+  nav.toc { display: flex; flex-wrap: wrap; gap: 6px 8px; margin-top: 18px; }
+  nav.toc a { font: 500 12.5px/1 var(--mono); color: var(--muted); text-decoration: none; border: 1px solid var(--line); background: var(--surface); border-radius: 99px; padding: 7px 11px; }
+  nav.toc a:hover { color: var(--accent); border-color: var(--accent); }
+  section { display: flex; flex-direction: column; gap: 14px; min-width: 0; scroll-margin-top: 16px; }
+  h2 { font-size: 23px; letter-spacing: -.015em; margin: 0; text-wrap: balance; }
+  h2 .no { font: 500 13px/1 var(--mono); color: var(--muted); margin-right: 10px; letter-spacing: .04em; }
+  h3 { font-size: 16px; margin: 6px 0 0; }
+  p, li { max-width: 68ch; } p { margin: 0; }
+  ul, ol { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; }
+  code, .mono { font-family: var(--mono); font-size: .92em; }
+  code { background: var(--raised); border: 1px solid var(--line); border-radius: 5px; padding: 0 5px; }
+  .note { background: var(--warn-bg); border: 1px solid var(--warn-line); color: var(--warn-ink); border-radius: 10px; padding: 12px 14px; max-width: 72ch; }
+  .note b { display: block; margin-bottom: 2px; }
+  .fig { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; margin: 0; }
+  .fig .scroll { overflow-x: auto; }
+  .fig svg { display: block; min-width: 760px; width: 100%; height: auto; }
+  .fig img { display: block; width: 100%; height: auto; }
+  .fig figcaption, .legend { padding: 10px 14px; border-top: 1px solid var(--line); font-size: 13.5px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px 16px; }
+  .legend span { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+  .legend i { width: 22px; height: 0; border-top: 3px solid var(--c); display: inline-block; }
+  .legend i.dash { border-top-style: dashed; }
+  .tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+  table { border-collapse: collapse; width: 100%; font-size: 14.5px; min-width: 560px; }
+  th { text-align: left; font: 500 11.5px/1.3 var(--mono); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); padding: 10px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  td { padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  td.n { font-variant-numeric: tabular-nums; white-space: nowrap; font-family: var(--mono); font-size: 13.5px; }
+  .tag { font: 500 11.5px/1 var(--mono); padding: 3px 7px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+  .tag.have { color: var(--w-pe); border-color: var(--w-pe); }
+  .steps { counter-reset: s; list-style: none; padding: 0; gap: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
+  .steps > li { counter-increment: s; padding: 14px 16px 14px 56px; border-bottom: 1px solid var(--line); position: relative; max-width: none; }
+  .steps > li:last-child { border-bottom: 0; }
+  .steps > li::before { content: counter(s); position: absolute; left: 16px; top: 14px; width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--accent); color: var(--accent); font: 600 13px/23px var(--mono); text-align: center; }
+  .steps b { display: block; }
+  .steps span { color: var(--muted); font-size: 15px; }
+  .checks { list-style: none; padding: 0; gap: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
+  .checks li { max-width: none; border-bottom: 1px solid var(--line); }
+  .checks li:last-child { border-bottom: 0; }
+  .checks label { display: flex; gap: 12px; padding: 12px 16px; cursor: pointer; align-items: flex-start; }
+  .checks input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--accent); flex: none; }
+  .checks input:checked + span { color: var(--muted); text-decoration: line-through; }
+  .progress { font: 500 13px/1 var(--mono); color: var(--muted); }
+  .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+  .gallery figure { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .gallery img { display: block; width: 100%; height: auto; background: var(--raised); }
+  .gallery figcaption { padding: 9px 12px; font-size: 13.5px; border-top: 1px solid var(--line); }
+  .gallery figcaption span { display: block; color: var(--muted); font: 500 11.5px/1.4 var(--mono); }
+
+  /* schema's */
+  svg text { font-family: var(--sans); fill: var(--ink); font-size: 13px; }
+  svg .lbl { font-weight: 600; font-size: 14px; }
+  svg .sm { font-size: 11.5px; fill: var(--muted); }
+  svg .pin { font-family: var(--mono); font-size: 12px; }
+  svg .box { fill: var(--raised); stroke: var(--ink); stroke-width: 1.5; }
+  svg .part { fill: var(--surface); stroke: var(--ink); stroke-width: 1.5; }
+  svg .w { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  svg .dot { stroke: none; }
+  svg .l { stroke: var(--w-l); } svg .n { stroke: var(--w-n); } svg .pe { stroke: var(--w-pe); stroke-dasharray: 9 5; }
+  svg .g { stroke: var(--w-gnd); } svg .p5 { stroke: var(--w-5); } svg .p33 { stroke: var(--w-33); } svg .d { stroke: var(--w-data); }
+  svg .hot { stroke: var(--w-hot); } svg .cold { stroke: var(--w-n); }
+  svg .fl { fill: var(--w-l); } svg .fn { fill: var(--w-n); } svg .f5 { fill: var(--w-5); } svg .f33 { fill: var(--w-33); } svg .fd { fill: var(--w-data); } svg .fg { fill: var(--w-gnd); }
+  svg .zone { fill: none; stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 6 5; }
+  svg .faint { fill: var(--raised); stroke: var(--line); stroke-width: 1; }
+  svg .mark { fill: var(--accent); stroke: none; } svg .mk { fill: #fff; font: 600 11px var(--mono); }
+  svg .tl { font-size: 11.5px; } svg .rail { fill: var(--line); stroke: none; } svg .term { stroke: var(--ink); stroke-width: 1.3; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="eyebrow">Installatiedossier · mazoutketel met CV en sanitair buffervat</div>
+  <h1>Mazoutketel-sturing bouwen en aansluiten</h1>
+  <p>Alles om de sturing te bouwen en te plaatsen: wat je nodig hebt, hoe elke draad loopt, wat je print, waar de sensoren komen en in welke volgorde je werkt.</p>
+  <dl class="facts">
+    <div><dt>Sturing</dt><dd>ESP32-WROOM-32 · 38 pinnen</dd></div>
+    <div><dt>Relais</dt><dd>TS0012 · 3 van 8 gebruikt</dd></div>
+    <div><dt>Voeding</dt><dd>230 V naar 5 V, op de rail</dd></div>
+    <div><dt>Sensoren</dt><dd>5 × DS18B20 · tank · DHT11</dd></div>
+    <div><dt>Kast</dt><dd>geprint · 329 × 293 × 102 mm</dd></div>
+  </dl>
+  <nav class="toc" aria-label="Inhoud">
+    <a href="#s01">01 Opbouw</a><a href="#s02">02 Onderdelen</a><a href="#s03">03 Schema A · 230 V</a><a href="#s04">04 Schema B · stuurkring</a>
+    <a href="#s05">05 Schema C · sensoren</a><a href="#s06">06 Klemmen en kabels</a><a href="#s07">07 De kast</a><a href="#s08">08 Printen</a>
+    <a href="#s09">09 Volgorde</a><a href="#s10">10 Controle</a><a href="#s11">11 In gebruik</a><a href="#s12">12 Nog te bevestigen</a>
+  </nav>
+</header>
+
+<section id="s01">
+  <h2><span class="no">01</span>Hoe het in elkaar zit</h2>
+  <p>Er zijn drie kringen. De <b>230V-kring</b> schakelt de brander en de twee pompen, via een omschakelaar waarmee je altijd terug kunt naar de oude thermostaten. De <b>stuurkring</b> (5 V en 3,3 V) verbindt de ESP32 met het relaisbord. De <b>sensoren</b> meten de temperaturen en het tankniveau.</p>
+  <ul>
+    <li><b>Omschakelaar S1</b> zit in de bestaande ketelkast en heeft drie standen. <span class="mono">I</span> = de nieuwe sturing bedient de ketel. <span class="mono">II</span> = de oude thermostaten doen het zoals vroeger. <span class="mono">0</span> = alles uit.</li>
+    <li><b>De veiligheidsthermostaat staat in de draad naar de brander, ná de omschakelaar.</b> Hij werkt dus in beide standen en hangt niet van software af.</li>
+    <li>De nieuwe kast levert <b>drie geschakelde fases</b>: één voor de brander, één voor de CV-pomp en één voor de boilerpomp. Ze gaan naar de omschakelaar in de ketelkast. De nul en de aarding van die toestellen blijven zoals ze zijn.</li>
+    <li>Valt de ESP32 uit of herstart hij, dan vallen de relais af en gaat de ketel uit.</li>
+  </ul>
+  <div class="note"><b>230 V en een stooktoestel</b>Werk altijd spanningsloos en controleer dat met een spanningstester. Voer de 230V-aansluiting uit volgens het AREI en laat ze nakijken als je twijfelt. Aan de brander zelf (sproeier, ontsteking, vlambewaking) verandert dit project niets; dat blijft werk voor de onderhoudstechnicus.</div>
+</section>
+
+<section id="s02">
+  <h2><span class="no">02</span>Onderdelen</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Onderdeel</th><th>Type of waarde</th><th>Aantal</th><th>Stand</th></tr></thead>
+    <tbody>
+      <tr><td>Microcontroller</td><td>ESP32-WROOM-32 ontwikkelbord met 38 pinnen</td><td class="n">1</td><td><span class="tag">voorzien</span></td></tr>
+      <tr><td>Klemmenbord</td><td>Schroefklemmenbord voor ESP32 met 38 pinnen (ca. 77 × 63 mm)</td><td class="n">1</td><td><span class="tag">nodig</span></td></tr>
+      <tr><td>Relaisbord</td><td>SunFounder TS0012, 8 kanalen, 5 V, schakelt bij laag signaal</td><td class="n">1</td><td><span class="tag have">in huis</span></td></tr>
+      <tr><td>Voeding</td><td>Voeding voor DIN-rail, 230 V naar 5 V (ingebouwd: 5 V, 6 A)</td><td class="n">1</td><td><span class="tag have">in huis</span></td></tr>
+      <tr><td>Automaat F1</td><td>6 A, 2-polig of 1P+N, curve C. Komt in de ketelkast, voor klem P0; in de nieuwe kast zit geen automaat</td><td class="n">1</td><td><span class="tag">nodig</span></td></tr>
+      <tr><td>Omschakelaar S1</td><td>I-0-II, 4-polig (3-polig volstaat zonder terugmelding). Komt in de bestaande ketelkast, niet in de nieuwe kast</td><td class="n">1</td><td><span class="tag">nodig</span></td></tr>
+      <tr><td>DIN-rail</td><td>35 × 7,5 mm, geperforeerd, 264 mm lang</td><td class="n">1</td><td><span class="tag">nodig</span></td></tr>
+      <tr><td>Rijgklemmen</td><td>Insteekklemmen met 4 aansluitingen. Strook X1: 1 geel-groen, 4 grijs, 10 blauw. Strook X2: 8. Strook X3: 6 in reserve. Met eindsteunen en opschriften. Zie hoofdstuk 06.</td><td class="n">29</td><td><span class="tag have">in huis</span></td></tr>
+      <tr><td>Optocouplermodule</td><td>3 kanalen, 220 V AC naar 3–5 V. Ingang: 4 klemmen (3 × fase + gemeenschappelijke nul). Uitgang: OUT1, OUT2, OUT3, GND, VCC</td><td class="n">1</td><td><span class="tag">voorzien</span></td></tr>
+      <tr><td>Veiligheidsthermostaat</td><td>IMIT LS1, 90–110 °C, handmatige reset, met dompelhuls</td><td class="n">1</td><td><span class="tag">nodig</span></td></tr>
+      <tr><td>Maximaalthermostaat</td><td>IMIT BRC, aanlegthermostaat 20–90 °C</td><td class="n">1</td><td><span class="tag">voorzien</span></td></tr>
+      <tr><td>Temperatuursensoren</td><td>DS18B20, waterdicht, RVS-huls 6 × 50 mm, kabel 1–3 m</td><td class="n">5 + 1</td><td><span class="tag">nodig</span></td></tr>
+      <tr><td>Weerstanden</td><td>4,7 kΩ (één per sensorbus)</td><td class="n">2</td><td><span class="tag">nodig</span></td></tr>
+      <tr><td>Tanksensor</td><td>DFRobot A02YYUW, uitvoering UART automatic</td><td class="n">1</td><td><span class="tag">nodig</span></td></tr>
+      <tr><td>Stookruimtesensor</td><td>DHT11</td><td class="n">1</td><td><span class="tag have">in huis</span></td></tr>
+      <tr><td>Kabel 230 V</td><td>1,5 mm² tussen de ketelkast en de nieuwe kast: 3G voor de voeding, één ader per uitgang (BR, P1, P2) en twee aders per contact (TS, S1, S2)</td><td class="n">naar behoefte</td><td><span class="tag">nodig</span></td></tr>
+      <tr><td>Sensorkabel</td><td>Afgeschermd, 3 × 0,34 mm² (buiten, verlengingen) en 4 × 0,25 mm² (tank)</td><td class="n">naar behoefte</td><td><span class="tag">nodig</span></td></tr>
+      <tr><td>Montagedraad</td><td>230 V: 1,5 mm² soepel met adereindhulzen. Stuurdraad: 0,25–0,5 mm², meerdere kleuren</td><td class="n">enkele m</td><td><span class="tag">nodig</span></td></tr>
+      <tr><td>Wartels</td><td>M20 × 2 (230 V), M12 × 8 (7 in de kast, 1 in de tankkap), met moer</td><td class="n">10</td><td><span class="tag">nodig</span></td></tr>
+      <tr><td>Schroeven</td><td>M4 × 16 (4, deksel), M4 × 6 (3, DIN-rail), M3 × 8 (24: montageplaat, borden, tanksensor, DHT11), M3 × 10 met moer en sluitring (16, voetjes van de afstandsbussen; 4 extra voor de tankkap), 4 muurschroeven van 5 mm met plug en sluitring. Neem geen langere schroeven: de gaten zijn niet dieper.</td><td class="n">–</td><td><span class="tag">nodig</span></td></tr>
+      <tr><td>Bevestiging sensoren</td><td>RVS-slangenklemmen (2 per leidingsensor), warmtegeleidende pasta, leidingisolatie</td><td class="n">6–8</td><td><span class="tag">nodig</span></td></tr>
+      <tr><td>Afdichting tank</td><td>Vlakke pakking in NBR (oliebestendig), 3 mm dik, binnen 73 tot 75 mm, buiten 90 tot 96 mm. Zelf uit een plaat NBR snijden kan ook. Geen EPDM: dat verdraagt geen stookolie.</td><td class="n">1</td><td><span class="tag">nodig</span></td></tr>
+      <tr><td>Filament</td><td>PETG of ASA, ca. 1,2 kg voor alles. Leidingklemmen in ASA of ABS</td><td class="n">±1,2 kg</td><td><span class="tag">nodig</span></td></tr>
+      <tr><td>Optioneel</td><td>W5500 Ethernet-module, extra DS18B20 als kamersensor</td><td class="n">–</td><td><span class="tag">keuze</span></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="s03">
+  <h2><span class="no">03</span>Schema A · de 230V-kant</h2>
+  <p>Elke verbruiker krijgt zijn fase via één pool van de omschakelaar S1. Die zit in de bestaande ketelkast. In stand <span class="mono">I</span> komt de fase van het relais in de nieuwe kast, in stand <span class="mono">II</span> van de bestaande sturing. De uitgang van pool 1 loopt eerst door de twee thermostaten en dan pas naar de brander.</p>
+  <figure class="fig">
+    <div class="scroll">
+    <svg viewBox="0 0 980 510" role="img" aria-label="Schema van de 230V-vermogenskring: het net, de automaat, en drie relais in de nieuwe kast; de omschakelaar, de veiligheidsthermostaten en de drie verbruikers bij de ketel">
+      <rect class="faint" x="246" y="16" width="194" height="392" rx="10"/>
+      <text class="sm" x="258" y="400">nieuwe kast</text>
+
+      <rect class="box" x="20" y="34" width="112" height="52" rx="6"/>
+      <text class="lbl" x="76" y="56" text-anchor="middle">Net 230 V</text>
+      <text class="sm" x="76" y="74" text-anchor="middle">kring van de ketel</text>
+      <path class="w l" d="M132 60 H184 M236 60 H270 V360 H310 M270 160 H310 M270 260 H310"/>
+      <circle class="dot fl" cx="270" cy="160" r="5"/><circle class="dot fl" cx="270" cy="260" r="5"/>
+      <rect class="part" x="184" y="46" width="52" height="28" rx="4"/>
+      <text class="pin" x="210" y="65" text-anchor="middle">F1</text>
+      <text class="sm" x="210" y="92" text-anchor="middle">max. 6 A</text><text class="sm" x="210" y="106" text-anchor="middle">ketelkast</text>
+      <text class="pin" x="254" y="52">P0</text>
+      
+
+      <g>
+        <rect class="box" x="310" y="140" width="100" height="40" rx="6"/><text class="lbl" x="360" y="157" text-anchor="middle">K1</text><text class="sm" x="360" y="172" text-anchor="middle">COM · NO</text>
+        <rect class="box" x="310" y="240" width="100" height="40" rx="6"/><text class="lbl" x="360" y="257" text-anchor="middle">K2</text><text class="sm" x="360" y="272" text-anchor="middle">COM · NO</text>
+        <rect class="box" x="310" y="340" width="100" height="40" rx="6"/><text class="lbl" x="360" y="357" text-anchor="middle">K3</text><text class="sm" x="360" y="372" text-anchor="middle">COM · NO</text>
+      </g>
+      <path class="w l" d="M410 160 H540 M410 260 H540 M410 360 H540"/>
+      <text class="pin" x="446" y="152">BR</text><text class="pin" x="446" y="252">P1</text><text class="pin" x="446" y="352">P2</text>
+      
+
+      <rect class="box" x="20" y="424" width="420" height="72" rx="6"/>
+      <text class="lbl" x="36" y="450">Bestaande sturing</text>
+      <text class="sm" x="36" y="468">kamerthermostaat</text>
+      <text class="sm" x="36" y="482">+ 2 × IMIT TR2</text>
+      <text class="pin" x="430" y="442" text-anchor="end">naar brander</text>
+      <text class="pin" x="430" y="462" text-anchor="end">naar CV-pomp</text>
+      <text class="pin" x="430" y="482" text-anchor="end">naar boilerpomp</text>
+      <path class="w l" d="M440 438 H505 V200 H540 M440 458 H490 V300 H540 M440 478 H475 V400 H540"/>
+
+      <rect class="zone" x="522" y="120" width="136" height="306" rx="8"/>
+      <text class="lbl" x="590" y="96" text-anchor="middle">S1 · omschakelaar I-0-II</text>
+      <text class="sm" x="590" y="112" text-anchor="middle">in de bestaande ketelkast</text>
+      <g>
+        <rect class="part" x="540" y="146" width="100" height="68" rx="5"/><text class="pin" x="548" y="164">I</text><text class="pin" x="548" y="204">II</text><text class="pin" x="632" y="184" text-anchor="end">pool 1</text>
+        <rect class="part" x="540" y="246" width="100" height="68" rx="5"/><text class="pin" x="548" y="264">I</text><text class="pin" x="548" y="304">II</text><text class="pin" x="632" y="284" text-anchor="end">pool 2</text>
+        <rect class="part" x="540" y="346" width="100" height="68" rx="5"/><text class="pin" x="548" y="364">I</text><text class="pin" x="548" y="404">II</text><text class="pin" x="632" y="384" text-anchor="end">pool 3</text>
+      </g>
+
+      <path class="w l" d="M640 180 H690 M762 180 H786 M858 180 H886 M640 280 H886 M640 380 H886"/>
+      <rect class="part" x="690" y="160" width="72" height="40" rx="5"/><text class="lbl" x="726" y="178" text-anchor="middle">LS1</text><text class="sm" x="726" y="193" text-anchor="middle">reset</text>
+      <rect class="part" x="786" y="160" width="72" height="40" rx="5"/><text class="lbl" x="822" y="178" text-anchor="middle">BRC</text><text class="sm" x="822" y="193" text-anchor="middle">85 °C</text>
+      <text class="sm" x="774" y="146" text-anchor="middle">veiligheidsketen bij de ketel</text>
+
+      <rect class="box" x="886" y="150" width="84" height="60" rx="6"/><text class="lbl" x="928" y="185" text-anchor="middle">Brander</text>
+      <rect class="box" x="886" y="250" width="84" height="60" rx="6"/><text class="lbl" x="928" y="285" text-anchor="middle">CV-pomp</text>
+      <rect class="box" x="886" y="350" width="84" height="60" rx="6"/><text class="lbl" x="928" y="378" text-anchor="middle">Boiler-</text><text class="lbl" x="928" y="395" text-anchor="middle">pomp</text>
+    </svg>
+    </div>
+    <div class="legend">
+      <span><i style="--c: var(--w-l)"></i>fase (L), bruin</span>
+      <span>K1–K3 = relais 1, 2 en 3 van het relaisbord</span>
+      <span>P0, BR, P1, P2 = klemmen van strook X1 in de nieuwe kast</span>
+    </div>
+  </figure>
+  <ul>
+    <li>Gebruik op het relaisbord altijd <b>COM</b> en <b>NO</b>. Zonder stuursignaal staat de verbruiker dan uit.</li>
+    <li><b>LS1</b> (klemmen <span class="mono">C</span> en <span class="mono">1</span>) en <b>BRC</b> (klemmen <span class="mono">1</span> en <span class="mono">2</span>) openen bij te hoge temperatuur. Ze staan in serie in de draad van de gemeenschappelijke klem van S1 pool 1 naar de brander, dus na de omschakelaar.</li>
+    <li>Voed de kast vanaf <b>dezelfde kring en dezelfde fase</b> als de bestaande ketel. Schakel je die kring uit, dan is alles spanningsloos.</li>
+    <li>De nul en de aarding van de brander en de pompen blijven aangesloten zoals nu.</li>
+  </ul>
+  <div class="note"><b>Relaiscontact en de brander</b>De brandermotor en de ontstekingstrafo zijn een inductieve last. Het relais van 10 A kan daardoor sneller verslijten en in het slechtste geval blijven kleven. Dan stookt de brander door tot de keteltemperatuur LS1 doet afslaan. Daarom is LS1 met handmatige reset verplicht in dit ontwerp. Een versleten relais vervang je door de brander in de interface op een reservekanaal te zetten.</div>
+
+  <h3>Voeding en meldingen</h3>
+  <p>De fase van klem <span class="mono">P0</span> voedt ook de 5V-voeding en de drie contactingangen. De optocouplers lezen die contacten in zonder elektrische verbinding met de ESP32.</p>
+  <figure class="fig">
+    <div class="scroll">
+    <svg viewBox="0 0 940 340" role="img" aria-label="Schema van de voeding en de optocouplers">
+      <text class="sm" x="40" y="30">L · klem P0</text>
+      <path class="w l" d="M40 40 H150 M80 40 V215 H330 M80 135 H330 M80 175 H330 M500 135 H560 M500 175 H560 M500 215 H560"/>
+      <circle class="dot fl" cx="80" cy="40" r="5"/><circle class="dot fl" cx="80" cy="135" r="5"/><circle class="dot fl" cx="80" cy="175" r="5"/>
+      <rect class="box" x="150" y="20" width="180" height="80" rx="6"/>
+      <text class="lbl" x="240" y="56" text-anchor="middle">Voeding</text><text class="sm" x="240" y="72" text-anchor="middle">230 V naar 5 V</text>
+      <text class="pin" x="160" y="44">L</text><text class="pin" x="160" y="84">N</text>
+      <text class="pin" x="320" y="44" text-anchor="end">+V</text><text class="pin" x="320" y="84" text-anchor="end">−V</text>
+      <path class="w p5" d="M330 40 H400"/><path class="w g" d="M330 80 H400"/>
+      <text class="sm" x="408" y="44">5 V naar klem 5V</text><text class="sm" x="408" y="84">massa naar klem GN</text>
+
+      <path class="w n" d="M40 280 H900 M120 280 V80 H150 M660 280 V244"/>
+      <circle class="dot fn" cx="120" cy="280" r="5"/><circle class="dot fn" cx="660" cy="280" r="5"/>
+      <text class="sm" x="40" y="272">N · klem P0</text>
+
+      <text class="sm" x="415" y="112" text-anchor="middle">contacten buiten de kast</text><rect class="part" x="330" y="120" width="170" height="30" rx="5"/><text class="sm" x="415" y="139" text-anchor="middle">TS · kamerthermostaat</text>
+      <rect class="part" x="330" y="160" width="170" height="30" rx="5"/><text class="sm" x="415" y="179" text-anchor="middle">S1 · Auto / Manueel</text>
+      <rect class="part" x="330" y="200" width="170" height="30" rx="5"/><text class="sm" x="415" y="219" text-anchor="middle">S2 · storing brander</text>
+
+      <rect class="box" x="560" y="96" width="200" height="148" rx="6"/>
+      <text class="lbl" x="660" y="116" text-anchor="middle">Optocouplers 230 V</text>
+      <text class="pin" x="570" y="139">IN1</text><text class="pin" x="570" y="179">IN2</text><text class="pin" x="570" y="219">IN3</text>
+      <text class="pin" x="750" y="139" text-anchor="end">OUT1</text><text class="pin" x="750" y="179" text-anchor="end">OUT2</text><text class="pin" x="750" y="219" text-anchor="end">OUT3</text>
+      <text class="pin" x="660" y="238" text-anchor="middle">N</text>
+      <path class="w d" d="M760 135 H820 M760 175 H820 M760 215 H820"/>
+      <text class="pin" x="828" y="139">GPIO34</text><text class="pin" x="828" y="179">GPIO35</text><text class="pin" x="828" y="219">GPIO36</text>
+
+      <path class="w pe" d="M40 316 H900"/>
+      <text class="sm" x="40" y="308">PE · naar de aardklem en de DIN-rail</text>
+    </svg>
+    </div>
+    <div class="legend">
+      <span><i style="--c: var(--w-l)"></i>fase (L)</span>
+      <span><i style="--c: var(--w-n)"></i>nul (N), blauw</span>
+      <span><i class="dash" style="--c: var(--w-pe)"></i>aarding (PE), geel-groen</span>
+      <span><i style="--c: var(--w-5)"></i>5 V</span>
+      <span><i style="--c: var(--w-gnd)"></i>massa</span>
+      <span><i style="--c: var(--w-data)"></i>signaal</span>
+    </div>
+  </figure>
+  <ul>
+    <li>Elke ingang is een <b>contact</b>: de kast stuurt haar eigen fase naar buiten en krijgt ze via het contact terug op de optocoupler. Sluit er geen spanning van buiten op aan.</li>
+    <li>De module heeft vier ingangsklemmen: drie ingangen en één gemeenschappelijke nul. Kijk op de print welke klem de nul is.</li>
+    <li><b>TS</b> is nodig: het contact van de kamerthermostaat. Zo weet de sturing wanneer er warmte gevraagd wordt.</li>
+    <li><b>S1</b> en <b>S2</b> zijn opties. S1 toont in de interface of de omschakelaar op stand I staat, via een vrij contact van die schakelaar. S2 meldt een branderstoring, als je brander daar een contact voor heeft.</li>
+    <li>Zet in de interface onder <b>Systeem → Ingangen</b> alleen aan wat echt bedraad is.</li>
+    <li>De metalen DIN-rail hangt via de geel-groene klem aan de aarding.</li>
+  </ul>
+</section>
+
+<section id="s04">
+  <h2><span class="no">04</span>Schema B · de stuurkring</h2>
+  <p>Alles hier is laagspanning. De ESP32 krijgt 5 V van de voeding en maakt zelf 3,3 V voor de sensoren en de ingangen van het relaisbord.</p>
+  <figure class="fig">
+    <div class="scroll">
+    <svg viewBox="0 0 960 600" role="img" aria-label="Schema van de stuurkring: voeding, relaisbord, optocouplers, ESP32 en sensoren">
+      <rect class="box" x="380" y="40" width="200" height="540" rx="8"/>
+      <text class="lbl" x="480" y="64" text-anchor="middle">ESP32-WROOM-32</text>
+      <text class="sm" x="480" y="560" text-anchor="middle">op het klemmenbord</text>
+      <text class="pin" x="390" y="84">5V</text><text class="pin" x="390" y="114">GND</text><text class="pin" x="390" y="144">3V3</text>
+      <text class="pin" x="390" y="204">GPIO25</text><text class="pin" x="390" y="234">GPIO26</text><text class="pin" x="390" y="264">GPIO27</text><text class="pin" x="390" y="294">GPIO13</text>
+      <text class="pin" x="390" y="354">GPIO34</text><text class="pin" x="390" y="384">GPIO35</text><text class="pin" x="390" y="414">GPIO36</text>
+      <text class="pin" x="570" y="84" text-anchor="end">3V3</text><text class="pin" x="570" y="114" text-anchor="end">GND</text>
+      <text class="pin" x="570" y="184" text-anchor="end">GPIO32</text><text class="pin" x="570" y="304" text-anchor="end">GPIO33</text>
+      <text class="pin" x="570" y="404" text-anchor="end">GPIO4</text><text class="pin" x="570" y="504" text-anchor="end">GPIO16</text>
+
+      <!-- links: voeding, relaisbord, optocouplers -->
+      <rect class="box" x="40" y="50" width="150" height="80" rx="6"/>
+      <text class="lbl" x="100" y="86" text-anchor="middle">Voeding</text><text class="sm" x="100" y="102" text-anchor="middle">uit schema A</text>
+      <text class="pin" x="182" y="84" text-anchor="end">+V</text><text class="pin" x="182" y="114" text-anchor="end">−V</text>
+      <path class="w p5" d="M190 80 H380 M270 80 V350 H230"/><circle class="dot f5" cx="270" cy="80" r="5"/>
+      <path class="w g" d="M190 110 H380 M320 110 V550 H230 M320 380 H230"/><circle class="dot fg" cx="320" cy="110" r="5"/><circle class="dot fg" cx="320" cy="380" r="5"/>
+      <path class="w p33" d="M380 140 H300 V525 H230 M300 320 H230"/><circle class="dot f33" cx="300" cy="320" r="5"/>
+
+      <rect class="box" x="40" y="170" width="190" height="230" rx="6"/>
+      <text class="lbl" x="110" y="196" text-anchor="middle">Relaisbord</text><text class="sm" x="110" y="212" text-anchor="middle">TS0012</text>
+      <text class="sm" x="52" y="238">K1 brander</text><text class="sm" x="52" y="258">K2 CV-pomp</text><text class="sm" x="52" y="278">K3 boilerpomp</text><text class="sm" x="52" y="298">K4 reserve</text>
+      <text class="pin" x="222" y="204" text-anchor="end">IN1</text><text class="pin" x="222" y="234" text-anchor="end">IN2</text><text class="pin" x="222" y="264" text-anchor="end">IN3</text><text class="pin" x="222" y="294" text-anchor="end">IN4</text>
+      <text class="pin" x="222" y="324" text-anchor="end">VCC</text><text class="pin" x="222" y="354" text-anchor="end">JD-VCC</text><text class="pin" x="222" y="384" text-anchor="end">GND</text>
+      <path class="w d" d="M230 200 H380 M230 230 H380 M230 260 H380 M230 290 H380"/>
+
+      <rect class="box" x="40" y="430" width="190" height="140" rx="6"/>
+      <text class="lbl" x="110" y="456" text-anchor="middle">Optocouplers</text><text class="sm" x="110" y="472" text-anchor="middle">uit schema A</text>
+      <text class="pin" x="222" y="454" text-anchor="end">OUT1</text><text class="pin" x="222" y="479" text-anchor="end">OUT2</text><text class="pin" x="222" y="504" text-anchor="end">OUT3</text>
+      <text class="pin" x="222" y="529" text-anchor="end">VCC</text><text class="pin" x="222" y="554" text-anchor="end">GND</text>
+      <path class="w d" d="M230 450 H360 V350 H380 M230 475 H350 V380 H380 M230 500 H340 V410 H380"/>
+
+      <!-- rechts: sensoren -->
+      <path class="w p33" d="M580 80 H620 V475 H700 M620 150 H700 M620 270 H700 M620 380 H700"/>
+      <circle class="dot f33" cx="620" cy="150" r="5"/><circle class="dot f33" cx="620" cy="270" r="5"/><circle class="dot f33" cx="620" cy="380" r="5"/>
+      <path class="w g" d="M580 110 H600 V525 H700 M600 210 H700 M600 330 H700 M600 420 H700"/>
+      <circle class="dot fg" cx="600" cy="210" r="5"/><circle class="dot fg" cx="600" cy="330" r="5"/><circle class="dot fg" cx="600" cy="420" r="5"/>
+      <path class="w d" d="M580 180 H700 M580 300 H700 M580 400 H700 M580 500 H700"/>
+
+      <rect class="part" x="648" y="156" width="14" height="18" rx="2"/><circle class="dot f33" cx="655" cy="150" r="4"/><circle class="dot fd" cx="655" cy="180" r="4"/>
+      <text class="sm" x="668" y="169">4,7 kΩ</text>
+      <rect class="part" x="648" y="276" width="14" height="18" rx="2"/><circle class="dot f33" cx="655" cy="270" r="4"/><circle class="dot fd" cx="655" cy="300" r="4"/>
+      <text class="sm" x="668" y="289">4,7 kΩ</text>
+
+      <rect class="box" x="700" y="130" width="240" height="100" rx="6"/>
+      <text class="lbl" x="850" y="158" text-anchor="middle">4 × DS18B20</text>
+      <text class="sm" x="850" y="176" text-anchor="middle">ketel · buffervat</text><text class="sm" x="850" y="192" text-anchor="middle">aanvoer · retour</text>
+      <text class="pin" x="710" y="154">rood</text><text class="pin" x="710" y="184">geel</text><text class="pin" x="710" y="214">zwart</text>
+
+      <rect class="box" x="700" y="250" width="240" height="100" rx="6"/>
+      <text class="lbl" x="850" y="290" text-anchor="middle">DS18B20 buiten</text><text class="sm" x="850" y="308" text-anchor="middle">eigen bus, lange kabel</text>
+      <text class="pin" x="710" y="274">rood</text><text class="pin" x="710" y="304">geel</text><text class="pin" x="710" y="334">zwart</text>
+
+      <rect class="box" x="700" y="365" width="240" height="72" rx="6"/>
+      <text class="lbl" x="850" y="398" text-anchor="middle">DHT11</text><text class="sm" x="850" y="416" text-anchor="middle">stookruimte</text>
+      <text class="pin" x="710" y="384">VCC</text><text class="pin" x="710" y="404">DATA</text><text class="pin" x="710" y="424">GND</text>
+
+      <rect class="box" x="700" y="455" width="240" height="115" rx="6"/>
+      <text class="lbl" x="850" y="498" text-anchor="middle">A02YYUW</text><text class="sm" x="850" y="516" text-anchor="middle">tankniveau</text>
+      <text class="pin" x="710" y="479">rood</text><text class="pin" x="710" y="504">groen TX</text><text class="pin" x="710" y="529">zwart</text><text class="pin" x="710" y="554">blauw: vrij</text>
+    </svg>
+    </div>
+    <div class="legend">
+      <span><i style="--c: var(--w-5)"></i>5 V</span>
+      <span><i style="--c: var(--w-33)"></i>3,3 V</span>
+      <span><i style="--c: var(--w-gnd)"></i>massa (GND)</span>
+      <span><i style="--c: var(--w-data)"></i>signaal</span>
+    </div>
+  </figure>
+  <ul>
+    <li><b>Relaisbord:</b> neem het brugje tussen <span class="mono">VCC</span> en <span class="mono">JD-VCC</span> weg. <span class="mono">JD-VCC</span> krijgt 5 V voor de spoelen, <span class="mono">VCC</span> krijgt 3,3 V van de ESP32.</li>
+    <li><b>Optocouplers:</b> voed de laagspanningskant met <b>3,3 V</b>, niet met 5 V. De ingangen van de ESP32 verdragen geen 5 V. De meeste van deze modules trekken de uitgang laag als er 230 V op de ingang staat. Doet de jouwe het omgekeerd, zet dan in de interface onder <b>Systeem → Ingangen</b> "Signaal omkeren" aan; daar zie je ook live wat elke ingang meet.</li>
+    <li><b>Sensorbus:</b> alle rode aders op klem <span class="mono">T+</span>, alle zwarte op <span class="mono">GN</span>, de gele van de vier ketelsensoren op <span class="mono">TK</span> en die van de buitenvoeler op <span class="mono">BT</span>. De twee weerstanden van 4,7 kΩ zitten op de klemmenstrook, tussen <span class="mono">T+</span> en <span class="mono">TK</span> en tussen <span class="mono">T+</span> en <span class="mono">BT</span>.</li>
+    <li>De sensoren komen in de kast toe op klemmenstrook <b>X2</b>; de klemmen staan in hoofdstuk 06.</li>
+    <li><b>Tanksensor:</b> voed hem op 3,3 V, dan is zijn signaal ook 3,3 V. De blauwe ader blijft los en geïsoleerd.</li>
+    <li>Alle massa's hangen aan elkaar: <span class="mono">−V</span> van de voeding, <span class="mono">GND</span> van de ESP32, het relaisbord, de optocouplers en de sensoren.</li>
+  </ul>
+</section>
+
+<section id="s05">
+  <h2><span class="no">05</span>Schema C · waar de sensoren komen</h2>
+  <figure class="fig">
+    <div class="scroll">
+    <svg viewBox="0 0 960 430" role="img" aria-label="Plaats van de sensoren op de installatie">
+      <rect class="box" x="24" y="96" width="140" height="230" rx="10"/>
+      <text class="lbl" x="94" y="216" text-anchor="middle">Mazouttank</text><text class="sm" x="94" y="234" text-anchor="middle">2000 L · 180 cm</text>
+      <rect class="part" x="62" y="74" width="64" height="22" rx="4"/>
+      <circle class="mark" cx="94" cy="54" r="12"/><text class="mk" x="94" y="58" text-anchor="middle">N</text>
+      <text class="sm" x="114" y="50">niveausensor in</text><text class="sm" x="114" y="64">de vrije opening</text>
+
+      <rect class="box" x="236" y="170" width="130" height="190" rx="8"/>
+      <text class="lbl" x="301" y="262" text-anchor="middle">Ketel</text>
+      <rect class="part" x="212" y="300" width="48" height="40" rx="4"/><text class="sm" x="236" y="324" text-anchor="middle">brander</text>
+      <path class="w g" d="M164 320 H212" style="stroke-width:2"/>
+
+      <path class="w hot" d="M301 170 V96 H742 M476 96 V236 H612"/>
+      <circle class="dot" cx="476" cy="96" r="5" style="fill:var(--w-hot)"/>
+      <path class="w cold" d="M836 132 V150 H410 V250 H366 M612 326 H436 V304 H366"/>
+      <rect class="part" x="528" y="80" width="46" height="32" rx="4"/><text class="sm" x="551" y="72" text-anchor="middle">mengkraan (hand)</text>
+      <circle class="part" cx="660" cy="96" r="15"/><text class="sm" x="660" y="72" text-anchor="middle">CV-pomp</text>
+      <circle class="part" cx="544" cy="236" r="15"/><text class="sm" x="544" y="272" text-anchor="middle">boilerpomp</text>
+      <rect class="box" x="742" y="60" width="190" height="72" rx="8"/><text class="lbl" x="837" y="101" text-anchor="middle">Radiatoren</text>
+      <rect class="box" x="612" y="196" width="124" height="170" rx="30"/><text class="lbl" x="674" y="290" text-anchor="middle">Buffervat</text><text class="sm" x="674" y="308" text-anchor="middle">150 L</text>
+
+      <circle class="mark" cx="340" cy="196" r="12"/><text class="mk" x="340" y="200" text-anchor="middle">1</text>
+      <circle class="mark" cx="674" cy="232" r="12"/><text class="mk" x="674" y="236" text-anchor="middle">2</text>
+      <circle class="mark" cx="708" cy="96" r="12"/><text class="mk" x="708" y="100" text-anchor="middle">3</text>
+      <circle class="mark" cx="700" cy="150" r="12"/><text class="mk" x="700" y="154" text-anchor="middle">4</text>
+      <circle class="mark" cx="301" cy="128" r="12"/><text class="mk" x="301" y="132" text-anchor="middle">V</text>
+      <text class="sm" x="284" y="124" text-anchor="end">LS1 + BRC</text><text class="sm" x="284" y="138" text-anchor="end">vlak bij de ketel</text>
+
+      <rect class="faint" x="760" y="240" width="172" height="70" rx="8"/>
+      <circle class="mark" cx="790" cy="275" r="12"/><text class="mk" x="790" y="279" text-anchor="middle">5</text>
+      <text class="lbl" x="812" y="271">Buiten</text><text class="sm" x="812" y="288">noordgevel, in de schaduw</text>
+      <rect class="faint" x="760" y="330" width="172" height="70" rx="8"/>
+      <circle class="mark" cx="790" cy="365" r="12"/><text class="mk" x="790" y="369" text-anchor="middle">6</text>
+      <text class="lbl" x="812" y="361">Stookruimte</text><text class="sm" x="812" y="378">DHT11, weg van de ketel</text>
+    </svg>
+    </div>
+    <div class="legend">
+      <span><i style="--c: var(--w-hot)"></i>aanvoer (warm)</span>
+      <span><i style="--c: var(--w-n)"></i>retour</span>
+    </div>
+  </figure>
+  <div class="tbl"><table>
+    <thead><tr><th>Nr.</th><th>Sensor</th><th>Plaats</th><th>Montage</th></tr></thead>
+    <tbody>
+      <tr><td class="n">1</td><td>Ketel</td><td>In de ketel, bij de voeler van de TR2</td><td>Liefst in een dompelhuls, met warmtegeleidende pasta. Is er geen plaats, dan met een leidingklem op de aanvoer zo dicht mogelijk bij de ketel.</td></tr>
+      <tr><td class="n">2</td><td>Buffervat</td><td>In de dompelhuls van het buffervat, bij de voeler van de tweede TR2</td><td>Zoals bij de ketel. Een aanlegsensor op de mantel meet te laag.</td></tr>
+      <tr><td class="n">3</td><td>Aanvoer CV</td><td>Op de aanvoerleiding, ná de mengkraan en de pomp</td><td>Leidingklem, blank metaal, pasta, daarna isoleren.</td></tr>
+      <tr><td class="n">4</td><td>Retour CV</td><td>Op de retourleiding naar de ketel</td><td>Leidingklem, zoals de aanvoer.</td></tr>
+      <tr><td class="n">5</td><td>Buiten</td><td>Noordgevel, 2 m of hoger, niet boven een raam of afvoer</td><td>Geprinte houder, kabel naar onder weg.</td></tr>
+      <tr><td class="n">6</td><td>Stookruimte</td><td>Aan de muur, niet boven of naast de ketel</td><td>Geprint bakje.</td></tr>
+      <tr><td class="n">V</td><td>LS1 en BRC</td><td>LS1 in een dompelhuls van de ketel; BRC op de aanvoerleiding binnen 30 cm van de ketel</td><td>Vóór elke afsluiter of mengkraan. BRC op blank metaal, niet isoleren.</td></tr>
+      <tr><td class="n">N</td><td>Tankniveau</td><td>In de vrije opening bovenop de tank</td><td>Geprinte schroefkap op de hals van de opening, met de kap erover. Omvormers recht naar beneden, pakking tussen de schroefkap en de rand van de hals.</td></tr>
+    </tbody>
+  </table></div>
+  <ul>
+    <li>Stel <b>LS1</b> in op 95 °C en <b>BRC</b> op 85 °C. De software begrenst de ketel al op 85 °C; BRC grijpt in als die faalt, LS1 als ook BRC faalt.</li>
+    <li>De tank heeft inkepingen. Staat de sensor boven zo'n inkeping, dan kan hij een valse echo geven. Kies de opening het verst van de inkepingen en vergelijk de eerste dagen met de mechanische peilmeter.</li>
+  </ul>
+</section>
+
+<section id="s06">
+  <h2><span class="no">06</span>Klemmen en kabels</h2>
+  <p>Dit hoofdstuk beschrijft de kast zoals ze gebouwd is. Op de rail staan van links naar rechts: de aardklem met strook <b>X1</b> (230 V), de voeding, strook <b>X2</b> (laagspanning) en strook <b>X3</b> (reserve). Het etiket in het deksel toont hetzelfde schema.</p>
+  <figure class="fig">
+    <div class="scroll">
+    <img src="deksel-etiket.svg" alt="Aansluitschema van de kast: bovenaan wat er in de kast op de klemmenstroken X1, X2 en X3 zit, onderaan wat je buiten de kast aansluit, en daaronder de klemmenlijst" width="1000" height="748" style="background: #fff; min-width: 760px">
+    </div>
+    <figcaption><span>Aansluitschema en klemmenlijst, zoals op het etiket in het deksel. Printbare versie: <a href="deksel-etiket.html" style="color: var(--accent)">deksel-etiket.html</a>.</span></figcaption>
+  </figure>
+  <h3>Klemmenstrook X1 (230 V)</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Klem</th><th>Kleur</th><th>Functie</th><th>Buiten de kast</th><th>In de kast</th></tr></thead>
+    <tbody>
+      <tr><td class="n">PE</td><td>geel-groen</td><td>Aarding</td><td>Aardgeleider van de voedingskabel</td><td>De klem aardt de DIN-rail</td></tr>
+      <tr><td class="n">P0 · N</td><td>blauw</td><td>Voeding, nul</td><td>Nul van de kring van de ketel</td><td>Doorverbonden naar BR N, P1 N en P2 N, de voeding en de optocouplers</td></tr>
+      <tr><td class="n">P0 · L</td><td>grijs</td><td>Voeding, fase</td><td>Fase van de kring van de ketel, achter een beveiliging van hoogstens 6 A</td><td>Voeding, COM van K1, K2 en K3, en één klem van TS, S1 en S2</td></tr>
+      <tr><td class="n">BR · N</td><td>blauw</td><td>Brander, nul</td><td>Alleen nodig als de brander zijn nul via deze kast krijgt</td><td>Van P0 N</td></tr>
+      <tr><td class="n">BR · L</td><td>grijs</td><td>Brander, geschakelde fase</td><td>In de ketelkast naar klem I van de omschakelaar, pool 1</td><td>Relais K1, NO</td></tr>
+      <tr><td class="n">P1 · N</td><td>blauw</td><td>Circulatiepomp CV, nul</td><td>Alleen nodig als de pomp haar nul via deze kast krijgt</td><td>Van P0 N</td></tr>
+      <tr><td class="n">P1 · L</td><td>grijs</td><td>Circulatiepomp CV, geschakelde fase</td><td>In de ketelkast naar klem I van de omschakelaar, pool 2</td><td>Relais K2, NO</td></tr>
+      <tr><td class="n">P2 · N</td><td>blauw</td><td>Circulatiepomp boiler, nul</td><td>Alleen nodig als de pomp haar nul via deze kast krijgt</td><td>Van P0 N</td></tr>
+      <tr><td class="n">P2 · L</td><td>grijs</td><td>Circulatiepomp boiler, geschakelde fase</td><td>In de ketelkast naar klem I van de omschakelaar, pool 3</td><td>Relais K3, NO</td></tr>
+      <tr><td class="n">TS</td><td>blauw, 2 klemmen</td><td>Kamerthermostaat</td><td>Contact van de kamerthermostaat. Dicht = warmtevraag</td><td>Eén klem krijgt de fase van P0 L, de andere gaat naar een optocoupler</td></tr>
+      <tr><td class="n">S1</td><td>blauw, 2 klemmen</td><td>Auto / Manueel (optie)</td><td>Vrij contact van de omschakelaar in de ketelkast. Dicht = Auto, de nieuwe sturing bedient de ketel</td><td>Zoals TS</td></tr>
+      <tr><td class="n">S2</td><td>blauw, 2 klemmen</td><td>Storing brander (optie)</td><td>Storingscontact van de brander. Dicht = storing</td><td>Zoals TS</td></tr>
+    </tbody>
+  </table></div>
+  <ul>
+    <li><b>TS, S1 en S2 zijn contactingangen.</b> De kast stuurt haar eigen fase naar buiten en krijgt ze via het contact terug. Sluit er alleen een potentiaalvrij contact op aan, geen spanning van buiten.</li>
+    <li><b>Kleur:</b> de zes klemmen van TS, S1 en S2 zijn blauw maar voeren een fase. De opschriften op de strook en het etiket in het deksel maken dat duidelijk voor wie er later aan werkt.</li>
+    <li><b>Geen automaat in de kast.</b> De beveiliging van hoogstens 6 A hoort voor klem P0, in de ketelkast.</li>
+  </ul>
+  <div class="note"><b>Op TS, S1 en S2 staat 230 V</b>Zodra P0 spanning heeft, staat er 230 V op deze klemmen en op de kabels naar de contacten. Schakel de kring van de ketel uit in het verdeelbord voor je aan de kast of aan die contacten werkt, en controleer met een spanningstester.</div>
+  <h3>Klemmenstrook X2 (laagspanning)</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Klem</th><th>Functie</th><th>Buiten de kast</th><th>In de kast</th></tr></thead>
+    <tbody>
+      <tr><td class="n">5V</td><td>+5 V</td><td>Niets</td><td>+V van de voeding, 5V van de ESP32, JD-VCC van het relaisbord</td></tr>
+      <tr><td class="n">GN</td><td>Massa (GND)</td><td>Zwart van alle sensoren, GND van de DHT11</td><td>−V van de voeding, GND van de ESP32, het relaisbord en de optocouplers</td></tr>
+      <tr><td class="n">3V</td><td>+3,3 V</td><td>Rood van de tanksensor, VCC van de DHT11</td><td>3V3 van de ESP32</td></tr>
+      <tr><td class="n">T+</td><td>+3,3 V voor de temperatuursensoren</td><td>Rood van alle DS18B20-sensoren</td><td>3V3 van de ESP32. Van hier gaat een weerstand van 4,7 kΩ naar TK en een naar BT</td></tr>
+      <tr><td class="n">TK</td><td>Temperatuursensoren van de ketel</td><td>Geel van ketel, buffervat, aanvoer en retour</td><td>GPIO32</td></tr>
+      <tr><td class="n">BT</td><td>Buitentemperatuur</td><td>Geel van de buitenvoeler</td><td>GPIO33</td></tr>
+      <tr><td class="n">TN</td><td>Tankniveau</td><td>Groen (TX) van de A02YYUW. De blauwe ader blijft los</td><td>GPIO16</td></tr>
+      <tr><td class="n">DH</td><td>Temperatuur en vocht van de stookruimte</td><td>DATA van de DHT11</td><td>GPIO4</td></tr>
+    </tbody>
+  </table></div>
+  <ul>
+    <li>Voed de tanksensor en de DHT11 op klem <span class="mono">3V</span>, niet op <span class="mono">5V</span>. Op 5 V geven ze een signaal van 5 V, en dat verdragen de ingangen van de ESP32 niet.</li>
+    <li>Strook <b>X3</b> heeft zes klemmen in reserve. Er is niets op aangesloten.</li>
+  </ul>
+  <h3>Toestellen in de kast</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Toestel</th><th>Aansluiting</th><th>Verbonden met</th></tr></thead>
+    <tbody>
+      <tr><td rowspan="2">Voeding 5 V op de rail</td><td>L en N</td><td>P0 L en P0 N</td></tr>
+      <tr><td>+V en −V</td><td>Klem 5V en klem GN</td></tr>
+      <tr><td rowspan="4">Relaisbord</td><td>K1, K2 en K3: COM</td><td>P0 L</td></tr>
+      <tr><td>K1, K2 en K3: NO</td><td>BR L, P1 L en P2 L</td></tr>
+      <tr><td>JD-VCC, VCC, GND</td><td>Klem 5V, klem 3V, klem GN. Het brugje tussen VCC en JD-VCC is weg</td></tr>
+      <tr><td>Stuuringangen</td><td>GPIO25, GPIO26 en GPIO27</td></tr>
+      <tr><td rowspan="3">Optocouplermodule</td><td>Drie ingangen en de nul</td><td>De tweede klem van TS, S1 en S2, en P0 N</td></tr>
+      <tr><td>VCC en GND</td><td>Klem 3V en klem GN. Niet op 5 V voeden</td></tr>
+      <tr><td>Uitgangen</td><td>Kamerthermostaat op GPIO34, Auto / Manueel op GPIO35, storing op GPIO36</td></tr>
+    </tbody>
+  </table></div>
+  <ul>
+    <li>Welk relaiskanaal de brander, de CV-pomp en de boilerpomp bedient, stel je in de interface in onder <b>Systeem</b>. De firmware gaat uit van kanaal 1, 2 en 3.</li>
+    <li>Zet in de interface onder <b>Systeem → Ingangen</b> alleen aan wat echt bedraad is. Daar zie je ook live wat elke ingang meet.</li>
+  </ul>
+  <h3>In de ketelkast</h3>
+  <p>De omschakelaar (in de schema's S1) en de beveiliging van 6 A zitten in de bestaande ketelkast. Dit komt er op de omschakelaar:</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Pool</th><th>Klem I (nieuwe sturing)</th><th>Klem II (oude sturing)</th><th>Gemeenschappelijk</th></tr></thead>
+    <tbody>
+      <tr><td>1 · brander</td><td>Van klem BR L</td><td>De draad die nu van de oude sturing naar de brander gaat</td><td>Via LS1 en BRC naar de brander</td></tr>
+      <tr><td>2 · CV-pomp</td><td>Van klem P1 L</td><td>De draad die nu van de oude sturing naar de CV-pomp gaat</td><td>Naar de CV-pomp</td></tr>
+      <tr><td>3 · boilerpomp</td><td>Van klem P2 L</td><td>De draad die nu van de oude sturing naar de boilerpomp gaat</td><td>Naar de boilerpomp</td></tr>
+      <tr><td>4 · terugmelding (optie)</td><td>Naar de ene klem van S1</td><td>Leeg</td><td>Naar de andere klem van S1</td></tr>
+    </tbody>
+  </table></div>
+  <ul>
+    <li><b>LS1 en BRC blijven na de omschakelaar staan</b>, in de draad van de gemeenschappelijke klem van pool 1 naar de brander. Zo beveiligen ze de ketel in beide standen.</li>
+    <li>Pool 4 werkt als een gewoon contact tussen de twee klemmen van S1: dicht in stand I. Er komt geen fase van de ketelkast op.</li>
+    <li>Welke schroef klem I, klem II en de gemeenschappelijke is, verschilt per merk. Het staat op de schakelaar; meet het na met een doorgangstester.</li>
+  </ul>
+  <h3>Kabels</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Kabel</th><th>Type</th><th>Van – naar</th><th>Aders</th></tr></thead>
+    <tbody>
+      <tr><td>Voeding</td><td>3G1,5 mm²</td><td>Ketelkast – P0</td><td>blauw → P0 N, bruin → P0 L, geel-groen → PE</td></tr>
+      <tr><td>Uitgangen</td><td>1,5 mm², één ader per uitgang</td><td>BR L, P1 L, P2 L – omschakelaar</td><td>Naar klem I van pool 1, 2 en 3. De nulklemmen blijven leeg zolang de toestellen hun nul in de ketelkast houden</td></tr>
+      <tr><td>Contacten</td><td>1,5 mm², twee aders per contact</td><td>TS, S1, S2 – het contact</td><td>Kabel voor 230 V; hou hem gescheiden van de sensorkabels</td></tr>
+      <tr><td class="n">W3–W6</td><td>Kabel van de sensor, of 3 × 0,34 mm² afgeschermd</td><td>Sensoren 1 tot 4 – X2</td><td>rood → T+, geel → TK, zwart → GN</td></tr>
+      <tr><td class="n">W7</td><td>3 × 0,34 mm² afgeschermd</td><td>Buitenvoeler – X2</td><td>rood → T+, geel → BT, zwart → GN; afscherming aan één kant op massa</td></tr>
+      <tr><td class="n">W8</td><td>4 × 0,25 mm² afgeschermd</td><td>Tanksensor – X2</td><td>rood → 3V, groen (TX) → TN, zwart → GN; blauw niet aangesloten</td></tr>
+      <tr><td class="n">W9</td><td>3 × 0,25 mm²</td><td>DHT11 – X2</td><td>VCC → 3V, DATA → DH, GND → GN</td></tr>
+    </tbody>
+  </table></div>
+  <h3>Pinnen van de ESP32</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Pin</th><th>Functie</th><th>Naar</th></tr></thead>
+    <tbody>
+      <tr><td class="n">5V</td><td>Voeding</td><td>Klem 5V</td></tr>
+      <tr><td class="n">GND</td><td>Massa</td><td>Klem GN</td></tr>
+      <tr><td class="n">3V3</td><td>3,3 V uit</td><td>Klem 3V en klem T+; VCC van het relaisbord en van de optocouplers</td></tr>
+      <tr><td class="n">GPIO25</td><td>Relais 1: brander</td><td>IN1 van het relaisbord</td></tr>
+      <tr><td class="n">GPIO26</td><td>Relais 2: CV-pomp</td><td>IN2</td></tr>
+      <tr><td class="n">GPIO27</td><td>Relais 3: boilerpomp</td><td>IN3</td></tr>
+      <tr><td class="n">GPIO13</td><td>Relais 4: reserve</td><td>IN4</td></tr>
+      <tr><td class="n">GPIO32</td><td>Sensorbus A</td><td>Klem TK</td></tr>
+      <tr><td class="n">GPIO33</td><td>Sensorbus B</td><td>Klem BT</td></tr>
+      <tr><td class="n">GPIO4</td><td>DHT11</td><td>Klem DH</td></tr>
+      <tr><td class="n">GPIO16</td><td>Tanksensor</td><td>Klem TN</td></tr>
+      <tr><td class="n">GPIO34</td><td>Kamerthermostaat</td><td>Optocoupler van ingang TS</td></tr>
+      <tr><td class="n">GPIO35</td><td>Auto / Manueel (optie)</td><td>Optocoupler van ingang S1</td></tr>
+      <tr><td class="n">GPIO36</td><td>Storing brander (optie)</td><td>Optocoupler van ingang S2</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="s07">
+  <h2><span class="no">07</span>De kast</h2>
+  <p>Onderaan zit de DIN-rail met alles wat 230 V voert. Bovenaan zit de montageplaat met het relaisbord, de optocouplermodule en de ESP32. De DIN-rail gebruikt de volle breedte van de kast. De 230V-kabels komen onderaan binnen, de sensorkabels rechtsboven, vlak bij de ESP32: zo kruisen ze elkaar nergens.</p>
+  <figure class="fig">
+    <img src="behuizingen/beelden/opbouw.png" alt="De open kast met onderaan de DIN-rail met van links naar rechts klemmenstrook X1, de voeding en de klemmenstroken X2 en X3, en bovenaan de montageplaat met het relaisbord, linksboven de optocouplermodule en rechts de ESP32" width="1200" height="1000">
+    <figcaption>Indeling van de kast. De modules op de rail zijn als blokken getekend; de echte vorm hangt af van het merk.</figcaption>
+  </figure>
+  <div class="tbl"><table>
+    <thead><tr><th>Zone</th><th>Wat</th><th>Opmerking</th></tr></thead>
+    <tbody>
+      <tr><td>DIN-rail, van links naar rechts</td><td>Aardklem en strook X1 · voeding · strook X2 · strook X3</td><td>X1 (230 V) zit links, recht boven de wartels M20. De voeding scheidt de 230V-klemmen van de laagspanning. X2 zit aan de kant van de sensorkabels.</td></tr>
+      <tr><td>Montageplaat links</td><td>Relaisbord, schroefklemmen naar beneden</td><td>De 230V-draden lopen zo kort mogelijk naar de klemmenstrook.</td></tr>
+      <tr><td>Montageplaat linksboven</td><td>Optocouplermodule, de 4 ingangsklemmen (230 V) naar links</td><td>De 230V-draden komen langs de linkerwand omhoog en gaan recht de klemmen in. De 5 uitgangsklemmen wijzen naar de ESP32.</td></tr>
+      <tr><td>Montageplaat rechts</td><td>ESP32 op het klemmenbord</td><td>USB-poort bereikbaar met het deksel open.</td></tr>
+      <tr><td>Overal op de montageplaat</td><td>Gaatjes van 3,4 mm op 10 mm afstand</td><td>Voor de voetjes van de afstandsbussen, en voor lasklemmen, kabelbinders of een extra module.</td></tr>
+      <tr><td>Bodem</td><td>Openingen voor wartels M20 (5 in de gebouwde kast)</td><td>230V-kabels: de voeding, de uitgangen en de contacten.</td></tr>
+      <tr><td>Rechterwand, bovenaan</td><td>8 openingen voor wartels M12</td><td>Sensorkabels W3 tot W9. Ze komen binnen ter hoogte van het rasterveld, boven de ESP32.</td></tr>
+    </tbody>
+  </table></div>
+  <ul>
+    <li>De wartelopeningen zijn dicht met een vliesje van 0,8 mm. Snij alleen open wat je gebruikt; de rest blijft gesloten.</li>
+    <li>De vier ophangogen lopen breed uit naar de kast en hebben elk twee schoren tegen de zijwand. Gebruik schroeven van 5 mm met een sluitring.</li>
+    <li>Hang de kast aan een muur, minstens 50 cm van de ketel en de rookgasafvoer, niet erboven.</li>
+    <li>De kast is van kunststof en hoeft zelf niet geaard te worden. De metalen DIN-rail wel.</li>
+  </ul>
+  <div class="note"><b>Een geprinte kast voor 230 V</b>Geprint kunststof is niet brandvertragend zoals een gekeurde installatiekast, en PLA wordt al zacht rond 60 °C. Print de kast daarom in PETG of ASA, bij voorkeur in een vlamvertragende soort (aangeduid met V-0), met volle wanden. Houd de bedrading kort, zet alle schroefklemmen goed vast en laat geen losse aders in de kast. Wil je meer zekerheid, dan passen de montageplaat en de rail ook in een gekochte kunststof installatiekast.</div>
+  <h3>Etiket voor het deksel</h3>
+  <p>Aan de binnenkant van het deksel komt een etiket met het aansluitschema en de klemmenlijst uit hoofdstuk 06. Open <a href="deksel-etiket.html" style="color: var(--accent)">deksel-etiket.html</a>, print op A4 liggend op 100 % en knip het uit (250 × 187 mm). Verandert er een klem, pas dan <span class="mono">hardware/maak_etiket.py</span> aan en voer het opnieuw uit.</p>
+</section>
+
+<section id="s08">
+  <h2><span class="no">08</span>Printen</h2>
+  <p>Alle bestanden staan in <span class="mono">hardware/behuizingen/stl</span>, al in de juiste stand voor het printbed. Geen enkel onderdeel heeft ondersteuning nodig.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Bestand</th><th>Onderdeel</th><th>Maat (mm)</th><th>Materiaal</th><th>Gewicht*</th></tr></thead>
+    <tbody>
+      <tr><td class="n">kast_bak</td><td>Kast, bak. Rug op het bed.</td><td class="n">329 × 293 × 98</td><td>PETG of ASA, liefst V-0</td><td class="n">±560 g</td></tr>
+      <tr><td class="n">kast_deksel</td><td>Kast, deksel. Vlakke kant op het bed.</td><td class="n">286 × 293 × 8</td><td>zoals de bak</td><td class="n">±250 g</td></tr>
+      <tr><td class="n">montageplaat</td><td>Vlakke plaat met gaatjes op 10 mm. Draagt het relaisbord, de optocouplermodule en de ESP32.</td><td class="n">256 × 140 × 3,2</td><td>PETG of ASA</td><td class="n">±95 g</td></tr>
+      <tr><td class="n">afstandsbus</td><td>Losse, verstelbare afstandsbus. 12 nodig, print er 16. <span class="mono">afstandsbussen_16x</span> bevat er 16 op één bed.</td><td class="n">27 × 10 × 9</td><td>PETG of ASA</td><td class="n">±1 g per stuk</td></tr>
+      <tr><td class="n">tank_draadtest</td><td>Proefring met dezelfde binnendraad als de schroefkap. <b>Print dit eerst</b> en pas hem op de hals van de tank.</td><td class="n">110 × 110 × 14</td><td>PETG</td><td class="n">±30 g</td></tr>
+      <tr><td class="n">tanksensor_basis_100x8</td><td>Schroefkap met binnendraad 100 × 8 mm. Draait over de hals van de vrije tankopening en draagt de sensor. Bovenplaat op het bed.</td><td class="n">114 × 114 × 36</td><td>PETG</td><td class="n">±110 g</td></tr>
+      <tr><td class="n">tanksensor_basis_vlak</td><td>Alternatief zonder draad: een schijf voor op de bestaande dop van de tank.</td><td class="n">110 × 110 × 6</td><td>PETG</td><td class="n">±45 g</td></tr>
+      <tr><td class="n">tanksensor_kap</td><td>Ronde kap over de sensor, met opening voor een wartel M12.</td><td class="n">110 × 111 × 30</td><td>PETG</td><td class="n">±50 g</td></tr>
+      <tr><td class="n">buitenvoeler</td><td>Houder voor de buitenvoeler. Rechtop printen.</td><td class="n">44 × 29 × 70</td><td>ASA, wit of lichtgrijs</td><td class="n">±18 g</td></tr>
+      <tr><td class="n">leidingklem_15 … _35</td><td>Klem voor een DS18B20 op een leiding van 15, 18, 22, 28 of 35 mm. Print de maat van je leiding, 2 stuks.</td><td class="n">tot 30 × 18 × 50</td><td>ASA of ABS</td><td class="n">5–15 g</td></tr>
+      <tr><td class="n">dht11_bakje, dht11_deksel</td><td>Bakje voor de DHT11.</td><td class="n">46 × 30 × 18</td><td>PETG</td><td class="n">±10 g</td></tr>
+    </tbody>
+  </table></div>
+  <p class="progress">* Ruwe schatting met 4 wanden en 25 % vulling. Je slicer geeft het juiste getal.</p>
+  <div class="gallery">
+    <figure><img src="behuizingen/beelden/kast_bak.png" alt="De bak van de kast" loading="lazy"><figcaption>Kast, bak<span>kast_bak.stl</span></figcaption></figure>
+    <figure><img src="behuizingen/beelden/kast_deksel.png" alt="Het deksel van de kast" loading="lazy"><figcaption>Kast, deksel<span>kast_deksel.stl</span></figcaption></figure>
+    <figure><img src="behuizingen/beelden/montageplaat.png" alt="De vlakke montageplaat met een raster van gaatjes" loading="lazy"><figcaption>Montageplaat<span>montageplaat.stl</span></figcaption></figure>
+    <figure><img src="behuizingen/beelden/afstandsbus.png" alt="Een losse afstandsbus op een voetje met een sleuf" loading="lazy"><figcaption>Afstandsbus, verstelbaar<span>afstandsbus.stl</span></figcaption></figure>
+    <figure><img src="behuizingen/beelden/tanksensor_basis_100x8.png" alt="De schroefkap van de tanksensor, met de binnendraad naar boven" loading="lazy"><figcaption>Tanksensor, schroefkap 100 × 8<span>tanksensor_basis_100x8.stl</span></figcaption></figure>
+    <figure><img src="behuizingen/beelden/tanksensor_kap.png" alt="De kap van de tanksensor" loading="lazy"><figcaption>Tanksensor, kap<span>tanksensor_kap.stl</span></figcaption></figure>
+    <figure><img src="behuizingen/beelden/tank_draadtest.png" alt="De proefring voor de schroefdraad" loading="lazy"><figcaption>Draadtest<span>tank_draadtest.stl</span></figcaption></figure>
+    <figure><img src="behuizingen/beelden/buitenvoeler.png" alt="De houder voor de buitenvoeler" loading="lazy"><figcaption>Houder buitenvoeler<span>buitenvoeler.stl</span></figcaption></figure>
+    <figure><img src="behuizingen/beelden/leidingklem_22.png" alt="Een leidingklem voor 22 mm" loading="lazy"><figcaption>Leidingklem 22 mm<span>leidingklem_22.stl</span></figcaption></figure>
+    <figure><img src="behuizingen/beelden/dht11_bakje.png" alt="Het bakje voor de DHT11" loading="lazy"><figcaption>DHT11, bakje<span>dht11_bakje.stl</span></figcaption></figure>
+  </div>
+  <h3>Instellingen</h3>
+  <ul>
+    <li><b>Laaghoogte</b> 0,2 mm, <b>4 wanden</b>, 25 % vulling, 5 boven- en onderlagen. Voor de kast geeft dat bijna volle wanden van 3,2 mm.</li>
+    <li><b>Kast:</b> PETG of ASA. ASA vraagt een gesloten printer en trekt bij zo'n groot stuk sneller krom; gebruik een rand (brim) van 8 mm.</li>
+    <li><b>Leidingklemmen:</b> ASA of ABS. PETG wordt zacht rond 80 °C en een aanvoerleiding kan warmer worden.</li>
+    <li><b>Tankdelen:</b> PETG. Dat verdraagt de dampen van stookolie goed.</li>
+    <li><b>Schroeven:</b> de gaten zijn voorgeboord op 2,7 mm (M3) en 3,4 mm (M4). Een gewone metaalschroef snijdt zelf draad in het kunststof. Draai ze met de hand aan, niet met een schroefmachine.</li>
+  </ul>
+  <h3>De borden op de plaat zetten</h3>
+  <p>De afstandsbussen zitten niet vast aan de plaat. Elke bus staat op een voetje met een sleuf, zodat je ze zelf zet waar de gaten van je bord zitten. Je hoeft dus niets op voorhand op te meten.</p>
+  <ol>
+    <li>Schroef onder elk gat van het bord een afstandsbus, met een schroef M3 × 8. Draai ze nog niet helemaal vast.</li>
+    <li>Leg het bord op de plaat waar je het wilt. Draai elk voetje tot zijn sleuf boven een gaatje van de plaat ligt.</li>
+    <li>Steek door sleuf en gaatje een schroef M3 × 10, met een sluitring bovenaan en een moer achter de plaat. Zet eerst de vier voetjes vast, daarna de schroeven in het bord.</li>
+    <li>Doe dit met de plaat op tafel. Schroef de plaat pas daarna op haar zes sokkels in de kast.</li>
+  </ol>
+  <h3>Eerst het proefstuk voor de tank</h3>
+  <p>De vrije opening van de tank is een hals met buitendraad: 100 mm over de draad, 82 mm zonder draad, spoed 8 mm, 73 mm inwendig (opgemeten). De basis van de sensor is daarom een schroefkap die over de hals draait. De vorm van de draad zelf is afgeleid van een foto; daarom eerst een proefring.</p>
+  <ol>
+    <li><b>Draadtest.</b> Draai de ring over de hals, met de kant die op het printbed lag naar boven. Hij moet met de hand vlot opdraaien en je mag hem er niet recht af kunnen trekken.</li>
+    <li><b>Klemt hij?</b> Vergroot <span class="mono">draad_speling</span> in <span class="mono">hardware/behuizingen/maten.json</span>, bijvoorbeeld van 0,8 naar 1,1.</li>
+    <li><b>Zit hij erg los of schiet hij over de draad?</b> Vergroot <span class="mono">tand_diepte</span>, bijvoorbeeld van 3,5 naar 4,5.</li>
+    <li>Voer na een aanpassing <span class="mono">.\maak-modellen.ps1</span> uit in de projectmap. Alle bestanden worden dan opnieuw gemaakt. Print de ring opnieuw tot hij past, en pas daarna de schroefkap.</li>
+    <li>Krijg je de draad niet passend, gebruik dan de vlakke basis: boor de bestaande dop van de tank uit en schroef de schijf erop.</li>
+  </ol>
+  <h3>De tanksensor op de hals</h3>
+  <figure class="fig">
+    <img src="behuizingen/beelden/tank_opbouw.png" alt="Doorsnede: de hals van de tank, daarover de schroefkap met pakking, daarop de sensor en de ronde kap" width="1200" height="900">
+    <figcaption>Doorsnede. Van onder naar boven: de hals van de tank, de pakking (zwart), de schroefkap, de sensor en de kap.</figcaption>
+  </figure>
+  <ol>
+    <li>Schroef de sensor op de vlakke kant van de schroefkap met 2 schroeven M3 × 8, de twee omvormers in de uitsparing. Leg eerst een dun randje oliebestendige afdichtkit rond de uitsparing, zodat er geen damp langs de sensor in de kap komt.</li>
+    <li>Leg de pakking in de schroefkap, tegen de bovenplaat.</li>
+    <li>Draai de schroefkap met de hand op de hals tot de pakking aanligt. Gebruik geen gereedschap. Doe dit voor je de kabel vastlegt, want de kabel draait mee.</li>
+    <li>Voer de kabel door de wartel M12 en schroef de kap vast met 4 schroeven M3 × 10.</li>
+    <li>De sensor zit nu enkele centimeters boven het dak van de tank. Meet hoe ver, en vul dat in de interface in onder <b>Tank → Afstand van sensor tot vol niveau</b>.</li>
+  </ol>
+</section>
+
+<section id="s09">
+  <h2><span class="no">09</span>Volgorde van werken</h2>
+  <ol class="steps">
+    <li><b>Print het proefstuk en daarna de rest</b><span>Eerst de draadtest voor de tank, zie hoofdstuk 08. Daarna de kast, de plaat, 16 afstandsbussen en de sensorhouders.</span></li>
+    <li><b>Bouw de kast op</b><span>Zaag de DIN-rail op 264 mm en schroef hem op de drie sokkels. Klik er van links naar rechts de aardklem met strook X1, de voeding en de stroken X2 en X3 op; de klemmen staan in hoofdstuk 06. Zet het relaisbord, het klemmenbord en de optocouplermodule met de losse afstandsbussen op de montageplaat (hoofdstuk 08) en schroef de plaat op haar zes sokkels.</span></li>
+    <li><b>Bedraad de laagspanning op tafel</b><span>Volg schema B. Sluit de sensoren voorlopig met korte draden aan. De 230V-kant blijft nog leeg.</span></li>
+    <li><b>Test op tafel</b><span>Voed de ESP32 via usb, zet de firmware erop met <code>.\flash.ps1</code> en doorloop de test uit <code>docs/hardware.md</code>: relais laten klikken, sensoren toewijzen, tankafstand aflezen. De sturing staat in schaduwmodus.</span></li>
+    <li><b>Bedraad de 230V-kant in de kast</b><span>Volg schema A, met draad van 1,5 mm² en adereindhulzen. Er hangt nog geen netkabel aan. Controleer elke verbinding met de doorgangstester.</span></li>
+    <li><b>Monteer de sensoren</b><span>Zie schema C. Pasta op het contactvlak, klem vast, daarna isoleren. Label elke kabel aan beide kanten.</span></li>
+    <li><b>Monteer LS1 en BRC</b><span>LS1 in een dompelhuls van de ketel, BRC op de aanvoer. Stel in op 95 °C en 85 °C.</span></li>
+    <li><b>Schakel de kring van de ketel uit en sluit aan</b><span>Controleer met een spanningstester. Bouw S1 in de ketelkast. Zoek de drie fasedraden naar de brander, de CV-pomp en de boilerpomp en onderbreek ze één voor één: het einde dat van de oude sturing komt gaat op klem II van zijn pool, het einde naar het toestel op de gemeenschappelijke klem. De draden van de klemmen BR L, P1 L en P2 L komen op de klemmen I. Zet LS1 en BRC in de draad van S1 naar de brander, en de automaat van 6 A voor klem P0. De tabel staat in hoofdstuk 06.</span></li>
+    <li><b>Loop de controlelijst af</b><span>Hoofdstuk 10. Pas daarna zet je spanning.</span></li>
+    <li><b>Start in stand II</b><span>Zet S1 op II en schakel de kring in. De ketel moet werken zoals vroeger. Werkt dat niet, dan zit de fout in de aansluiting van S1.</span></li>
+  </ol>
+</section>
+
+<section id="s10">
+  <h2><span class="no">10</span>Controle vóór je spanning zet</h2>
+  <p class="progress" id="progress"></p>
+  <ul class="checks" id="checks">
+    <li><label><input type="checkbox"><span>De kring van de ketel is uitgeschakeld en met een spanningstester gecontroleerd.</span></label></li>
+    <li><label><input type="checkbox"><span>Elke schroefklem in de kast is nagetrokken; aan geen enkele ader kun je trekken.</span></label></li>
+    <li><label><input type="checkbox"><span>Geen blanke koperdraad zichtbaar buiten een klem; alle soepele aders hebben een adereindhuls.</span></label></li>
+    <li><label><input type="checkbox"><span>De aarding zit op de geel-groene klem en de DIN-rail maakt contact met die klem.</span></label></li>
+    <li><label><input type="checkbox"><span>Op het relaisbord is het brugje tussen VCC en JD-VCC weg, en VCC hangt aan 3,3 V.</span></label></li>
+    <li><label><input type="checkbox"><span>De relais zijn aangesloten op COM en NO, niet op NC.</span></label></li>
+    <li><label><input type="checkbox"><span>De optocouplers krijgen 3,3 V aan de laagspanningskant, geen 5 V.</span></label></li>
+    <li><label><input type="checkbox"><span>Doorgangstest in de nieuwe kast: van elk relais NO naar zijn klem (K1 naar BR L, K2 naar P1 L, K3 naar P2 L).</span></label></li>
+    <li><label><input type="checkbox"><span>Doorgangstest met S1 op I: van BR L, P1 L en P2 L naar de draad van de brander, de CV-pomp en de boilerpomp in de ketelkast.</span></label></li>
+    <li><label><input type="checkbox"><span>Geen doorgang tussen de fase en de nul: meet tussen P0 L en P0 N, en tussen elke klem van TS, S1 en S2 en P0 N, met alle contacten buiten de kast dicht.</span></label></li>
+    <li><label><input type="checkbox"><span>Doorgangstest met S1 op II: van elke draad van de oude sturing naar de draad van de bijhorende verbruiker.</span></label></li>
+    <li><label><input type="checkbox"><span>Met S1 op 0 is er op geen enkele pool doorgang naar de verbruiker.</span></label></li>
+    <li><label><input type="checkbox"><span>LS1 en BRC staan in serie in de draad naar de brander en hebben doorgang zolang de ketel koud is.</span></label></li>
+    <li><label><input type="checkbox"><span>Geen doorgang tussen de 230V-kant en de laagspanning (meet van P0 L en P0 N naar klem GN).</span></label></li>
+    <li><label><input type="checkbox"><span>De sensorkabels komen rechtsboven binnen, blijven boven de DIN-rail en raken geen 230V-draad.</span></label></li>
+    <li><label><input type="checkbox"><span>Alle wartels zijn aangedraaid en ongebruikte openingen zijn nog dicht.</span></label></li>
+    <li><label><input type="checkbox"><span>Het deksel zit erop voor je spanning zet.</span></label></li>
+  </ul>
+</section>
+
+<section id="s11">
+  <h2><span class="no">11</span>In gebruik nemen</h2>
+  <ol class="steps">
+    <li><b>Enkele dagen meekijken in stand II</b><span>S1 blijft op II, de sturing in schaduwmodus. De oude thermostaten stoken, de sturing meet en toont wat zij zou doen. Kijk of de temperaturen kloppen en of haar beslissingen redelijk zijn.</span></li>
+    <li><b>Ingangen aanzetten</b><span>Kijk in de interface onder Systeem → Ingangen wat de optocouplers meten. Draai aan de kamerthermostaat: de ingang moet "actief" tonen als hij warmte vraagt. Is het omgekeerd, zet dan "Signaal omkeren" aan. Zet daarna de ingang van de kamerthermostaat aan.</span></li>
+    <li><b>Test de veiligheidsketen</b><span>Draai BRC even terug tot onder de leidingtemperatuur terwijl de brander loopt: de brander moet stoppen. Zet hem daarna terug op 85 °C. Druk de testknop of resetknop van LS1 in volgens zijn handleiding.</span></li>
+    <li><b>Overschakelen</b><span>Blijf erbij. Zet S1 op I en schakel in de interface de schaduwmodus uit. De relais moeten nu hetzelfde doen als wat de interface toont.</span></li>
+    <li><b>Eerste uren opvolgen</b><span>Kijk of het buffervat laadt, of de CV-pomp pas start als de ketel warm is en of de brander niet om de paar minuten start en stopt. Bijsturen doe je met het schakelverschil en de stooklijn.</span></li>
+    <li><b>Altijd een uitweg</b><span>Gebeurt er iets vreemds, zet S1 dan op II. De ketel werkt dan weer op de oude thermostaten, ook als de ESP32 uit staat.</span></li>
+  </ol>
+</section>
+
+<section id="s12">
+  <h2><span class="no">12</span>Wat nog niet bevestigd is</h2>
+  <p>Deze punten zijn aannames. Controleer ze voor je er iets op bouwt.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Punt</th><th>Aanname</th><th>Hoe controleren</th></tr></thead>
+    <tbody>
+      <tr><td>Bestaande bedrading</td><td>De brander, de CV-pomp en de boilerpomp krijgen elk een eigen geschakelde fase van de oude sturing.</td><td>Open de ketelkast en de twee TR2's, volg de draden en maak foto's. Schakelt een TR2 twee verbruikers tegelijk, dan past de klemmenlijst aan.</td></tr>
+      <tr><td>Schroefdraad van de tank</td><td>De maten van de hals zijn opgemeten (100 × 8 mm). De vorm van de tanden is geschat op een foto; de draad van de schroefkap is daarom smal gehouden.</td><td>Draadtest op de hals.</td></tr>
+      <tr><td>Aderkleuren van de A02YYUW</td><td>Rood = voeding, zwart = massa, groen = TX, blauw = RX. Afgeleid uit de aansluittekening van DFRobot.</td><td>Vergelijk met het blad dat bij de sensor zit.</td></tr>
+      <tr><td>Optocouplermodule</td><td>Uitgang laag bij 230 V op de ingang, werkt op 3,3 V.</td><td>Kijk in de interface onder Systeem → Ingangen wat de ingang meet met en zonder 230 V. Is het omgekeerd, zet dan "Signaal omkeren" aan.</td></tr>
+      <tr><td>Stroom van de brander</td><td>Ruim onder 6 A.</td><td>Typeplaatje van de brander.</td></tr>
+      <tr><td>Dompelhulzen</td><td>Er is plaats voor LS1 en voor de sensoren van ketel en buffervat.</td><td>Kijk in de bestaande hulzen van de TR2's.</td></tr>
+      <tr><td>Inkepingen van de tank</td><td>De sensor ziet het oppervlak vrij.</td><td>Vergelijk de eerste weken met de mechanische peilmeter.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+</div>
+<script>
+  // Controlelijst: vinkjes blijven bewaard in deze browser.
+  const boxes = [...document.querySelectorAll('#checks input')];
+  const key = 'mazoutketel-controle';
+  let saved = [];
+  try { saved = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) {}
+  const update = () => {
+    document.getElementById('progress').textContent = boxes.filter(b => b.checked).length + ' van ' + boxes.length + ' afgevinkt';
+    try { localStorage.setItem(key, JSON.stringify(boxes.map(b => b.checked))); } catch (e) {}
+  };
+  boxes.forEach((b, i) => { b.checked = !!saved[i]; b.addEventListener('change', update); });
+  update();
+</script>
+</body>
+</html>

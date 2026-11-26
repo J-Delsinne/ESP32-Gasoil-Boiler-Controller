@@ -1,0 +1,223 @@
+[
+  {
+    "bestand": "kast_bak.stl",
+    "naam": "Kast: bak",
+    "aantal": 1,
+    "materiaal": "PETG of ASA, liefst vlamvertragend",
+    "maat_mm": [
+      328.8,
+      293.4,
+      98.2
+    ],
+    "volume_cm3": 688.2,
+    "opmerking": "Rug op het bed, geen ondersteuning. 4 wanden, 25 % vulling."
+  },
+  {
+    "bestand": "kast_deksel.stl",
+    "naam": "Kast: deksel",
+    "aantal": 1,
+    "materiaal": "PETG of ASA, liefst vlamvertragend",
+    "maat_mm": [
+      286.4,
+      293.4,
+      8.2
+    ],
+    "volume_cm3": 278.0,
+    "opmerking": "Vlakke kant op het bed."
+  },
+  {
+    "bestand": "montageplaat.stl",
+    "naam": "Montageplaat",
+    "aantal": 1,
+    "materiaal": "PETG of ASA",
+    "maat_mm": [
+      256.0,
+      140.0,
+      3.2
+    ],
+    "volume_cm3": 105.3,
+    "opmerking": "Vlakke plaat met gaatjes op 10 mm. De borden komen op losse afstandsbussen."
+  },
+  {
+    "bestand": "afstandsbus.stl",
+    "naam": "Afstandsbus, verstelbaar",
+    "aantal": 16,
+    "materiaal": "PETG of ASA",
+    "maat_mm": [
+      26.5,
+      10.0,
+      9.0
+    ],
+    "volume_cm3": 0.9,
+    "opmerking": "Los te plaatsen. 12 nodig (4 per bord), print er 16."
+  },
+  {
+    "bestand": "afstandsbussen_16x.stl",
+    "naam": "Afstandsbussen, 16 stuks in één keer",
+    "aantal": 1,
+    "materiaal": "PETG of ASA",
+    "maat_mm": [
+      116.5,
+      52.0,
+      9.0
+    ],
+    "volume_cm3": 13.8,
+    "opmerking": "Dezelfde afstandsbus, 16 keer op één bed."
+  },
+  {
+    "bestand": "tanksensor_basis_100x8.stl",
+    "naam": "Tanksensor: schroefkap met binnendraad 100x8",
+    "aantal": 1,
+    "materiaal": "PETG",
+    "maat_mm": [
+      114.4,
+      114.4,
+      36.0
+    ],
+    "volume_cm3": 110.0,
+    "opmerking": "Draait over de hals van de vrije tankopening. Bovenplaat op het bed, opening naar boven, geen ondersteuning."
+  },
+  {
+    "bestand": "tanksensor_basis_vlak.stl",
+    "naam": "Tanksensor: vlakke basis",
+    "aantal": 1,
+    "materiaal": "PETG",
+    "maat_mm": [
+      110.4,
+      110.4,
+      6.0
+    ],
+    "volume_cm3": 51.2,
+    "opmerking": "Alternatief: schijf voor op de bestaande dop van de tank, na boren."
+  },
+  {
+    "bestand": "tanksensor_kap.stl",
+    "naam": "Tanksensor: kap",
+    "aantal": 1,
+    "materiaal": "PETG",
+    "maat_mm": [
+      110.4,
+      110.9,
+      30.0
+    ],
+    "volume_cm3": 51.9,
+    "opmerking": "Bovenkant op het bed, open kant naar boven."
+  },
+  {
+    "bestand": "tank_draadtest.stl",
+    "naam": "Tank: draadtest",
+    "aantal": 1,
+    "materiaal": "PETG",
+    "maat_mm": [
+      110.4,
+      110.4,
+      14.0
+    ],
+    "volume_cm3": 26.5,
+    "opmerking": "Proefring om de schroefdraad op de hals te passen voor je de basis print. De kant die op het bed lag komt boven."
+  },
+  {
+    "bestand": "buitenvoeler.stl",
+    "naam": "Houder buitenvoeler",
+    "aantal": 1,
+    "materiaal": "ASA (of PETG), wit of lichtgrijs",
+    "maat_mm": [
+      44.0,
+      29.0,
+      70.0
+    ],
+    "volume_cm3": 18.7,
+    "opmerking": "Rechtop printen zoals getekend, geen ondersteuning."
+  },
+  {
+    "bestand": "leidingklem_15.stl",
+    "naam": "Leidingklem 15 mm",
+    "aantal": 1,
+    "materiaal": "ASA of ABS (PETG wordt te zacht op een hete leiding)",
+    "maat_mm": [
+      13.5,
+      13.5,
+      50.0
+    ],
+    "volume_cm3": 4.8,
+    "opmerking": "Houdt een DS18B20 tegen de leiding. Rechtop printen."
+  },
+  {
+    "bestand": "leidingklem_18.stl",
+    "naam": "Leidingklem 18 mm",
+    "aantal": 1,
+    "materiaal": "ASA of ABS (PETG wordt te zacht op een hete leiding)",
+    "maat_mm": [
+      16.2,
+      14.4,
+      50.0
+    ],
+    "volume_cm3": 6.4,
+    "opmerking": "Houdt een DS18B20 tegen de leiding. Rechtop printen."
+  },
+  {
+    "bestand": "leidingklem_22.stl",
+    "naam": "Leidingklem 22 mm",
+    "aantal": 1,
+    "materiaal": "ASA of ABS (PETG wordt te zacht op een hete leiding)",
+    "maat_mm": [
+      19.8,
+      15.5,
+      50.0
+    ],
+    "volume_cm3": 8.6,
+    "opmerking": "Houdt een DS18B20 tegen de leiding. Rechtop printen."
+  },
+  {
+    "bestand": "leidingklem_28.stl",
+    "naam": "Leidingklem 28 mm",
+    "aantal": 1,
+    "materiaal": "ASA of ABS (PETG wordt te zacht op een hete leiding)",
+    "maat_mm": [
+      25.2,
+      17.2,
+      50.0
+    ],
+    "volume_cm3": 12.1,
+    "opmerking": "Houdt een DS18B20 tegen de leiding. Rechtop printen."
+  },
+  {
+    "bestand": "leidingklem_35.stl",
+    "naam": "Leidingklem 35 mm",
+    "aantal": 1,
+    "materiaal": "ASA of ABS (PETG wordt te zacht op een hete leiding)",
+    "maat_mm": [
+      30.0,
+      17.8,
+      50.0
+    ],
+    "volume_cm3": 15.2,
+    "opmerking": "Houdt een DS18B20 tegen de leiding. Rechtop printen."
+  },
+  {
+    "bestand": "dht11_bakje.stl",
+    "naam": "DHT11: bakje",
+    "aantal": 1,
+    "materiaal": "PETG",
+    "maat_mm": [
+      46.0,
+      30.0,
+      18.0
+    ],
+    "volume_cm3": 8.3,
+    "opmerking": "Voor de sensor van de stookruimte."
+  },
+  {
+    "bestand": "dht11_deksel.stl",
+    "naam": "DHT11: deksel",
+    "aantal": 1,
+    "materiaal": "PETG",
+    "maat_mm": [
+      46.0,
+      30.0,
+      4.0
+    ],
+    "volume_cm3": 2.8,
+    "opmerking": "Vlakke kant op het bed."
+  }
+]

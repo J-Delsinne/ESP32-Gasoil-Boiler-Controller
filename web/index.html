@@ -1,0 +1,797 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mazoutketel</title>
+<style>
+  :root {
+    --bg: #f4f2ee; --surface: #ffffff; --raised: #f7f5f1; --line: #e3dfd7; --line-strong: #cfcac0;
+    --text: #1b1a18; --muted: #6e6a63; --faint: #9a958c;
+    --accent: #c4601c; --accent-soft: #f6e4d5; --on-accent: #ffffff;
+    --ok: #2b8a4b; --warn: #b3741a; --bad: #c2392b; --track: #e2ded6; --thumb: #ffffff;
+    --s-boiler: #eb6834; --s-dhw: #2a78d6; --s-out: #1baf7a;
+    --shadow: 0 1px 2px rgba(40, 30, 20, .06), 0 4px 16px rgba(40, 30, 20, .05);
+    --r: 16px; --r-s: 10px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f0e0d; --surface: #191817; --raised: #211f1d; --line: #2b2927; --line-strong: #3b3835;
+      --text: #f1eeea; --muted: #a39e96; --faint: #736f68;
+      --accent: #f2913f; --accent-soft: #3a2616; --on-accent: #1c1105;
+      --ok: #55c57f; --warn: #e3ab4d; --bad: #f07464; --track: #34312e; --thumb: #f4f1ec;
+      --s-boiler: #d95926; --s-dhw: #3987e5; --s-out: #199e70;
+      --shadow: none;
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  svg { display: block; }
+
+  /* ---- raamwerk ---- */
+  .app { min-height: 100vh; padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
+  .top { display: flex; align-items: center; gap: 12px; padding: 16px 18px 6px; }
+  .brand { display: flex; align-items: center; gap: 10px; flex: 0 1 auto; min-width: 0; }
+  .top .saved { margin-left: auto; min-width: 0; }
+  .top .chip { flex: 0 2 auto; min-width: 0; } .top .chip span { overflow: hidden; text-overflow: ellipsis; }
+  .brand .mark { width: 30px; height: 30px; border-radius: 9px; flex: none; background: linear-gradient(140deg, #f2a23f, #e2542c 70%, #c2392b); display: grid; place-items: center; color: #fff; }
+  .brand .mark svg { width: 17px; height: 17px; }
+  .brand h1 { margin: 0; font-size: 18px; font-weight: 650; letter-spacing: -.015em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chip { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; padding: 5px 11px; border-radius: 99px; background: var(--surface); border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--faint); flex: none; display: block; }
+  .dot.on { background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .dot.ok { background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 22%, transparent); }
+  .dot.warn { background: var(--warn); } .dot.bad { background: var(--bad); box-shadow: 0 0 0 3px color-mix(in srgb, var(--bad) 22%, transparent); }
+  .dot.off { background: transparent; box-shadow: inset 0 0 0 1.5px var(--faint); }
+  .stat { width: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 4px 12px; }
+  .srow { display: flex; align-items: center; gap: 11px; padding: 9px 0; border-top: 1px solid var(--line); min-width: 0; }
+  .srow:first-child { border-top: 0; }
+  .srow .ic { width: 18px; display: grid; place-items: center; flex: none; }
+  .srow div { min-width: 0; }
+  .srow b { display: block; font-size: 13.5px; font-weight: 620; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .srow small { display: block; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .saved { font-size: 12.5px; color: var(--faint); min-width: 74px; text-align: right; transition: opacity .3s; }
+
+  nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: grid; grid-template-columns: repeat(5, 1fr); background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(14px); border-top: 1px solid var(--line); padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); }
+  nav button { background: none; border: 0; padding: 7px 2px 5px; border-radius: 12px; color: var(--faint); display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11.5px; white-space: nowrap; }
+  nav button svg { width: 22px; height: 22px; }
+  nav button.on { color: var(--accent); font-weight: 600; }
+
+  main { padding: 10px 14px 24px; max-width: 760px; margin: 0 auto; }
+  .page { display: none; } .page.on { display: block; animation: in .18s ease-out; }
+  @keyframes in { from { opacity: 0; transform: translateY(4px); } }
+  @media (prefers-reduced-motion: reduce) { .page.on { animation: none; } * { transition: none !important; } }
+  .page > h2 { font-size: 24px; letter-spacing: -.02em; margin: 6px 4px 2px; font-weight: 680; }
+  .page > p.lead { margin: 0 4px 14px; color: var(--muted); }
+  .dash .card { margin-bottom: 14px; }
+  .tiles { margin-bottom: 14px; }
+
+  @media (min-width: 900px) {
+    .app { display: grid; grid-template-columns: 232px 1fr; padding-bottom: 0; }
+    .side { position: sticky; top: 0; height: 100vh; border-right: 1px solid var(--line); padding: 8px 12px; display: flex; flex-direction: column; }
+    .top { padding: 16px 10px 18px; }
+    .top .chip, .top .saved { display: none; }
+    nav { position: static; display: flex; flex-direction: column; gap: 2px; background: none; backdrop-filter: none; border: 0; padding: 0; }
+    nav button { flex-direction: row; gap: 12px; font-size: 14.5px; padding: 10px 12px; color: var(--muted); justify-content: flex-start; }
+    nav button:hover { background: var(--raised); }
+    nav button.on { background: var(--accent-soft); color: var(--accent); }
+    .sidefoot { margin-top: auto; padding: 12px 0; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+    .sidefoot .saved { padding-left: 12px; min-height: 18px; text-align: left; }
+    main { padding: 26px 34px 60px; max-width: 920px; margin: 0; width: 100%; }
+    .dash { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; grid-template-areas: "mode live" "tiles live" "chart chart"; }
+    .dash > .a-mode { grid-area: mode; } .dash > .a-live { grid-area: live; } .dash > .a-chart { grid-area: chart; }
+    .dash > .tiles { grid-area: tiles; grid-template-columns: repeat(2, 1fr); margin-bottom: 0; }
+    .dash .card { margin-bottom: 0; }
+  }
+  @media (max-width: 899px) { .sidefoot { display: none; } }
+
+  /* ---- kaarten ---- */
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow); margin-bottom: 14px; overflow: hidden; }
+  .card > .hd { padding: 16px 18px 0; }
+  .card > .hd h3 { margin: 0; font-size: 15.5px; font-weight: 640; letter-spacing: -.005em; }
+  .card > .hd p { margin: 3px 0 0; color: var(--muted); font-size: 13.5px; }
+  .card > .bd { padding: 6px 18px 16px; }
+  .card > .bd.pad { padding-top: 14px; }
+  .group { font-size: 11.5px; font-weight: 650; letter-spacing: .09em; text-transform: uppercase; color: var(--faint); margin: 22px 6px 8px; }
+  .banner { display: flex; gap: 14px; align-items: center; padding: 14px 18px; background: linear-gradient(135deg, var(--accent-soft), var(--surface) 70%); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+  .banner.bad { background: linear-gradient(135deg, color-mix(in srgb, var(--bad) 16%, var(--surface)), var(--surface) 70%); border-color: color-mix(in srgb, var(--bad) 50%, var(--line)); }
+  .banner .ico { width: 40px; height: 40px; border-radius: 12px; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; flex: none; }
+  .banner.bad .ico { background: var(--bad); color: #fff; }
+  .banner .ico svg { width: 21px; height: 21px; }
+  .banner .tx { flex: 1; min-width: 0; }
+  .banner h3 { margin: 0; font-size: 15px; font-weight: 640; } .banner p { margin: 2px 0 0; color: var(--muted); font-size: 13.5px; }
+  @media (max-width: 520px) { .banner { flex-wrap: wrap; } .banner .btn { width: 100%; } }
+
+  /* ---- knoppen ---- */
+  .btn { border: 1px solid var(--line-strong); background: var(--surface); border-radius: var(--r-s); padding: 9px 15px; font-weight: 560; font-size: 14.5px; transition: background .15s, border-color .15s, transform .05s; white-space: nowrap; }
+  .btn:hover { background: var(--raised); } .btn:active { transform: scale(.98); }
+  .btn.pri { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 640; }
+  .btn.pri:hover { filter: brightness(1.06); background: var(--accent); }
+  .btn.danger { color: var(--bad); }
+  .btn.sm { padding: 6px 10px; font-size: 13.5px; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .btns { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+
+  /* ---- velden ---- */
+  .fld { padding: 13px 0; border-top: 1px solid var(--line); }
+  .fld:first-child { border-top: 0; }
+  .fld .fh { display: flex; align-items: center; gap: 10px; min-height: 28px; }
+  .fld .l { flex: 1; min-width: 0; font-weight: 520; }
+  .fld .hint { display: block; color: var(--muted); font-size: 13px; margin-top: 3px; font-weight: 400; }
+  .fld .fv { display: flex; align-items: center; gap: 3px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .fld .val { width: 62px; text-align: right; background: transparent; border: 1px solid transparent; border-radius: 7px; padding: 3px 4px; color: var(--text); font-weight: 600; -moz-appearance: textfield; }
+  .fld .val::-webkit-outer-spin-button, .fld .val::-webkit-inner-spin-button { -webkit-appearance: none; }
+  .fld .val:hover { border-color: var(--line); } .fld .val:focus { border-color: var(--accent); outline: 0; background: var(--raised); }
+  .fld .u { min-width: 22px; font-size: 13.5px; }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 30px; margin: 4px 0 0; background: transparent; --p: 50%; cursor: pointer; }
+  input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(to right, var(--accent) var(--p), var(--track) var(--p)); }
+  input[type=range]::-moz-range-track { height: 6px; border-radius: 3px; background: var(--track); }
+  input[type=range]::-moz-range-progress { height: 6px; border-radius: 3px; background: var(--accent); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; margin-top: -8px; border-radius: 50%; background: var(--thumb); border: 1px solid rgba(0, 0, 0, .18); box-shadow: 0 1px 4px rgba(0, 0, 0, .28); transition: transform .1s; }
+  input[type=range]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: var(--thumb); border: 1px solid rgba(0, 0, 0, .18); box-shadow: 0 1px 4px rgba(0, 0, 0, .28); }
+  input[type=range]:active::-webkit-slider-thumb { transform: scale(1.12); }
+  .inp, select.inp { width: 100%; padding: 10px 12px; background: var(--raised); border: 1px solid var(--line); border-radius: var(--r-s); margin-top: 8px; }
+  .inp:focus { border-color: var(--accent); outline: 0; }
+  input[type=time].inp { width: auto; margin-top: 0; padding: 7px 10px; }
+  .switch { -webkit-appearance: none; appearance: none; width: 46px; height: 28px; border-radius: 99px; background: var(--track); position: relative; flex: none; transition: background .18s; cursor: pointer; margin: 0; }
+  .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--thumb); box-shadow: 0 1px 3px rgba(0, 0, 0, .3); transition: transform .18s; }
+  .switch:checked { background: var(--accent); } .switch:checked::after { transform: translateX(18px); }
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; background: var(--raised); border: 1px solid var(--line); border-radius: 12px; padding: 4px; margin-top: 10px; }
+  .seg button { border: 0; background: none; border-radius: 9px; padding: 8px 6px; color: var(--muted); font-weight: 560; font-size: 14px; }
+  .seg button.on { background: var(--accent-soft); color: var(--accent); font-weight: 640; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent); }
+  .formula { margin: 2px 0 6px; padding: 10px 12px; background: var(--raised); border: 1px solid var(--line); border-radius: var(--r-s); font-size: 13.5px; color: var(--muted); }
+  .formula b { color: var(--text); font-weight: 620; font-variant-numeric: tabular-nums; }
+  .inp.n { width: 96px; margin-top: 0; padding: 7px 10px; text-align: right; font-variant-numeric: tabular-nums; }
+  .usage { display: grid; grid-template-columns: 1fr auto auto; gap: 0 22px; font-size: 14.5px; margin-top: 6px; }
+  .usage > * { padding: 10px 0; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  .usage > :nth-child(-n+3) { border-top: 0; }
+  .usage .h { font-size: 12px; color: var(--faint); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; padding: 4px 0; }
+  .usage .r { text-align: right; } .usage .e { text-align: right; font-weight: 620; min-width: 84px; }
+  .usage .k { color: var(--muted); }
+  label.lbl { display: block; margin-top: 14px; font-size: 13.5px; color: var(--muted); font-weight: 520; }
+
+  /* ---- overzicht ---- */
+  .modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .modes button { border: 1px solid var(--line); background: var(--raised); border-radius: 14px; padding: 14px 6px 12px; display: flex; flex-direction: column; align-items: center; gap: 7px; color: var(--muted); font-weight: 560; transition: all .15s; line-height: 1.2; text-align: center; }
+  .modes button svg { width: 24px; height: 24px; }
+  .modes button.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 30%, transparent); }
+  .modehint { color: var(--muted); font-size: 13.5px; margin: 12px 2px 2px; }
+  .tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  @media (min-width: 620px) and (max-width: 899px) { .tiles { grid-template-columns: repeat(4, 1fr); } }
+  .tile { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; box-shadow: var(--shadow); min-width: 0; }
+  .tile .k { font-size: 12px; color: var(--faint); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+  .tile .v { font-size: 20px; font-weight: 660; letter-spacing: -.02em; margin-top: 2px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tile .s { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .meter { height: 4px; border-radius: 2px; background: var(--track); margin-top: 8px; overflow: hidden; }
+  .meter i { display: block; height: 100%; background: var(--accent); border-radius: 2px; transition: width .4s; }
+  .meter.big { height: 12px; border-radius: 6px; margin: 12px 0 10px; } .meter.big i { border-radius: 6px; }
+  .bignum { font-size: 34px; font-weight: 680; font-variant-numeric: tabular-nums; letter-spacing: -.03em; line-height: 1.15; }
+  .bignum small { font-size: 16px; font-weight: 520; color: var(--muted); letter-spacing: 0; }
+  .livecap { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; color: var(--muted); font-size: 13.5px; }
+
+  .plant { background: var(--raised); border: 1px solid var(--line); border-radius: 14px; padding: 8px; }
+  .plant svg, .plot svg { width: 100%; height: auto; }
+  svg text { font-family: inherit; fill: var(--muted); font-size: 12px; }
+  .pipe { stroke: var(--line-strong); stroke-width: 6; fill: none; stroke-linecap: round; stroke-linejoin: round; transition: stroke .3s; }
+  .pipe.hot { stroke: var(--s-boiler); }
+  .pump { fill: var(--surface); stroke: var(--faint); stroke-width: 2.5; transition: all .3s; }
+  .pump.on { fill: var(--s-boiler); stroke: var(--s-boiler); }
+  .box { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.5; }
+  svg text.big { font-size: 20px; font-weight: 660; fill: var(--text); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+  svg text.cap { font-size: 12.5px; fill: var(--muted); }
+  #flame { fill: var(--track); transition: fill .3s; } #flame.on { fill: var(--s-boiler); }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--muted); margin: 0 0 8px; }
+  .legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+  .plot { position: relative; }
+  #tip { position: absolute; top: 8px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 10px; padding: 8px 11px; font-size: 13px; pointer-events: none; display: none; box-shadow: 0 6px 20px rgba(0, 0, 0, .2); white-space: nowrap; font-variant-numeric: tabular-nums; z-index: 2; }
+  #tip b { font-weight: 640; } #tip i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px; }
+  .empty { color: var(--faint); padding: 22px 0; text-align: center; font-size: 14px; }
+
+  /* ---- tijdschema ---- */
+  .blk { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 0; border-top: 1px solid var(--line); }
+  .blk:first-child { border-top: 0; }
+  .days { display: flex; gap: 4px; }
+  .days button { width: 36px; height: 34px; border-radius: 9px; border: 1px solid var(--line); background: var(--raised); color: var(--muted); font-size: 13px; font-weight: 600; padding: 0; }
+  .days button.on { background: var(--accent-soft); color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
+  .blk .sp { flex: 1; } .blk span.t { color: var(--muted); font-size: 13.5px; }
+
+  /* ---- systeem ---- */
+  dl.info { display: grid; grid-template-columns: auto 1fr; gap: 9px 18px; margin: 0; font-size: 14px; }
+  dl.info dt { color: var(--muted); } dl.info dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  ul.nets { list-style: none; margin: 12px 0 0; padding: 0; border: 1px solid var(--line); border-radius: var(--r-s); overflow: hidden; }
+  ul.nets li { display: flex; align-items: center; gap: 12px; padding: 11px 13px; border-top: 1px solid var(--line); }
+  ul.nets li:first-child { border-top: 0; }
+  ul.nets li.pick { cursor: pointer; } ul.nets li.pick:hover, ul.nets li.on { background: var(--raised); }
+  ul.nets li.on { font-weight: 620; }
+  ul.nets span.s { flex: 1; overflow-wrap: anywhere; min-width: 0; }
+  ul.nets small { color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  ul.nets select { background: var(--raised); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; max-width: 150px; }
+  .bars { display: inline-flex; gap: 2px; align-items: flex-end; height: 14px; }
+  .bars i { width: 4px; background: var(--track); border-radius: 1px; } .bars i.on { background: var(--text); }
+  code { background: var(--raised); border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px; font-size: 13px; }
+  input[type=file] { margin-top: 4px; max-width: 100%; font-size: 14px; }
+  .res { margin-top: 12px; font-size: 14px; } .res.ok { color: var(--ok); } .res.bad { color: var(--bad); }
+
+  /* ---- lagen ---- */
+  #toast { position: fixed; left: 50%; bottom: calc(86px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(8px); background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-size: 14.5px; max-width: calc(100% - 32px); z-index: 20; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; box-shadow: 0 8px 24px rgba(0, 0, 0, .25); }
+  #toast.show { opacity: 1; transform: translateX(-50%); }
+  @media (min-width: 900px) { #toast { bottom: 28px; } }
+  #cover { position: fixed; inset: 0; background: var(--bg); display: none; align-items: center; justify-content: center; padding: 24px; z-index: 30; }
+  #cover div { max-width: 420px; text-align: center; }
+  #cover h2 { margin: 0 0 10px; font-size: 22px; letter-spacing: -.02em; } #cover p { color: var(--muted); margin: 8px 0; }
+  .spin { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--track); border-top-color: var(--accent); margin: 0 auto 18px; animation: sp .9s linear infinite; }
+  @keyframes sp { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="side">
+    <header class="top">
+      <div class="brand"><span class="mark"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.500c-3.900 0-6.500-2.700-6.500-6.200 0-3.700 2.800-5.200 3.700-8.700 2.200 1.500 2.500 3.400 2.500 4.700 1.200-1.200 1.500-3.200 1.200-4.900 3.400 2.500 5.600 5.500 5.600 8.900 0 3.500-2.600 6.200-6.500 6.200z"/></svg></span><h1 id="title">Mazoutketel</h1></div>
+      <span class="saved" data-saved></span>
+      <span class="chip"><i class="dot" data-sdot></i><span data-stext>Laden…</span></span>
+    </header>
+    <nav id="nav">
+      <button data-tab="start" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.500 12 5l8 6.500V19a1 1 0 0 1-1 1h-4.500v-5.500h-5V20H5a1 1 0 0 1-1-1z"/></svg>Overzicht</button>
+      <button data-tab="heating"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4a2 2 0 0 0-2 2v8.300a4 4 0 1 0 4 0V6a2 2 0 0 0-2-2z"/><path d="M12 10.500v6"/></svg>Verwarming</button>
+      <button data-tab="dhw"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.500c3.200 3.600 5.500 6.600 5.500 9.800a5.500 5.500 0 0 1-11 0c0-3.200 2.300-6.200 5.500-9.800z"/></svg>Warm water</button>
+      <button data-tab="tank"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6" rx="7" ry="2.500"/><path d="M5 6v12c0 1.400 3.100 2.500 7 2.500s7-1.100 7-2.500V6M5 12c0 1.400 3.100 2.500 7 2.500s7-1.100 7-2.500"/></svg>Tank</button>
+      <button data-tab="sys"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.400 13.500a7.600 7.600 0 0 0 0-3l1.800-1.400-1.800-3.100-2.200.8a7.600 7.600 0 0 0-2.600-1.500L14.200 3h-3.600l-.4 2.300a7.600 7.600 0 0 0-2.600 1.500l-2.200-.8-1.800 3.100 1.800 1.400a7.600 7.600 0 0 0 0 3l-1.800 1.400 1.800 3.100 2.200-.8a7.600 7.600 0 0 0 2.600 1.500l.4 2.300h3.600l.4-2.300a7.600 7.600 0 0 0 2.600-1.500l2.200.8 1.800-3.100z"/></svg>Systeem</button>
+    </nav>
+    <div class="sidefoot">
+      <div class="stat">
+        <div class="srow"><span class="ic"><i class="dot" data-sdot></i></span><div><b data-stext>Laden…</b><small id="sBoilerS">&nbsp;</small></div></div>
+        <div class="srow"><span class="ic"><i class="dot" id="sDhwDot"></i></span><div><b>Warm water</b><small id="sDhwS">&nbsp;</small></div></div>
+        <div class="srow"><span class="ic"><i class="dot" id="sTankDot"></i></span><div><b>Mazouttank</b><small id="sTankS">&nbsp;</small></div></div>
+        <div class="srow"><span class="ic" id="sWifiIc"></span><div><b>Wifi</b><small id="sWifi">&nbsp;</small></div></div>
+        <div class="srow" id="sHaRow" hidden><span class="ic"><i class="dot" id="sHaDot"></i></span><div><b>Home Assistant</b><small id="sHa">&nbsp;</small></div></div>
+      </div>
+      <span class="saved" data-saved></span>
+    </div>
+  </div>
+
+  <main>
+    <section class="page on" id="start">
+      <div id="notes"></div>
+      <div class="card" id="simCard" hidden>
+        <div class="hd"><h3>Simulatie</h3><p>Nagebootste ketel. Verander het weer of de kamerthermostaat en kijk hoe de sturing reageert.</p></div>
+        <div class="bd">
+          <div class="fld"><div class="fh"><span class="l">Buitentemperatuur</span><span class="fv"><b id="simOutV" style="color:var(--text)"></b><span class="u">°C</span></span></div><input type="range" id="simOut" min="-15" max="25" step="0.5" aria-label="Buitentemperatuur in de simulatie"></div>
+          <div class="fld"><div class="fh"><span class="l">Kamerthermostaat<span class="hint" id="simRoom"></span></span><span class="fv"><b id="simSpV" style="color:var(--text)"></b><span class="u">°C</span></span></div><input type="range" id="simSp" min="15" max="24" step="0.5" aria-label="Kamerthermostaat in de simulatie"></div>
+          <div class="fld"><span class="l">Snelheid<span class="hint">Hoeveel sneller de tijd loopt dan in het echt.</span></span>
+            <div class="seg" id="simSpeed"><button data-v="1">Echte tijd</button><button data-v="10">10×</button><button data-v="60">60×</button></div></div>
+          <div class="btns"><button class="btn" id="simTap">Warm water tappen</button><button class="btn" id="simReset">Opnieuw beginnen</button></div>
+        </div>
+      </div>
+      <div class="dash">
+        <div class="card a-mode">
+          <div class="bd pad">
+            <div class="modes" id="modeBtns">
+              <button data-mode="off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 4v8M7.500 6.500a7 7 0 1 0 9 0"/></svg>Uit</button>
+              <button data-mode="dhw"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.500c3.200 3.600 5.500 6.600 5.500 9.800a5.500 5.500 0 0 1-11 0c0-3.200 2.300-6.200 5.500-9.800z"/></svg>Warm water</button>
+              <button data-mode="auto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21c-3.600 0-6-2.500-6-5.800 0-3.400 2.600-4.800 3.400-8 2 1.400 2.300 3.100 2.300 4.300 1.100-1.100 1.400-2.900 1.100-4.500 3.100 2.300 5.200 5.100 5.200 8.200 0 3.300-2.400 5.800-6 5.800z"/></svg>Automatisch</button>
+            </div>
+            <p class="modehint" id="modeHint"></p>
+            <div id="quick"></div>
+          </div>
+        </div>
+
+        <div class="card a-live">
+          <div class="hd"><h3>Live</h3><p>Wat de installatie nu doet.</p></div>
+          <div class="bd pad">
+            <div class="plant">
+              <svg viewBox="0 0 400 330" role="img" aria-label="Schema van de installatie">
+                <path class="pipe" id="pSup" d="M124 96 H178"/>
+                <path class="pipe" id="pCh" d="M178 96 V58 H258"/>
+                <path class="pipe" id="pDhw" d="M178 96 V236 H258"/>
+                <rect class="box" x="14" y="50" width="110" height="208" rx="14"/>
+                <text x="69" y="78" text-anchor="middle" class="cap">Ketel</text>
+                <text x="69" y="108" text-anchor="middle" class="big" id="vBoiler">–</text>
+                <path id="flame" transform="translate(45 132) scale(2)" d="M12 21c-3.600 0-6-2.500-6-5.800 0-3.400 2.600-4.800 3.400-8 2 1.400 2.300 3.100 2.300 4.300 1.100-1.100 1.400-2.900 1.100-4.500 3.100 2.300 5.200 5.100 5.200 8.200 0 3.300-2.400 5.800-6 5.800z"/>
+                <text x="69" y="240" text-anchor="middle" class="cap" id="vTarget"></text>
+                <circle class="pump" id="uCh" cx="216" cy="58" r="12"/>
+                <text x="216" y="32" text-anchor="middle" class="cap">CV-pomp</text>
+                <circle class="pump" id="uDhw" cx="216" cy="236" r="12"/>
+                <text x="216" y="270" text-anchor="middle" class="cap">Boilerpomp</text>
+                <rect class="box" x="258" y="18" width="128" height="80" rx="14"/>
+                <text x="322" y="46" text-anchor="middle" class="cap">Verwarming</text>
+                <text x="322" y="76" text-anchor="middle" class="big" id="vFlow">–</text>
+                <rect class="box" x="258" y="176" width="128" height="120" rx="34"/>
+                <text x="322" y="214" text-anchor="middle" class="cap">Buffervat</text>
+                <text x="322" y="246" text-anchor="middle" class="big" id="vDhw">–</text>
+                <text x="322" y="270" text-anchor="middle" class="cap" id="vDhwSp"></text>
+              </svg>
+            </div>
+            <div class="livecap"><span id="liveText"></span><span id="liveClock"></span></div>
+          </div>
+        </div>
+
+        <div class="tiles">
+          <div class="tile"><div class="k">Buiten</div><div class="v" id="tOut">–</div><div class="s" id="tOutS">&nbsp;</div></div>
+          <div class="tile"><div class="k">Mazouttank</div><div class="v" id="tTank">–</div><div class="s" id="tTankS">&nbsp;</div><div class="meter"><i id="tTankM" style="width:0"></i></div></div>
+          <div class="tile"><div class="k">Aanvoer / retour</div><div class="v" id="tFlow">–</div><div class="s" id="tFlowS">&nbsp;</div></div>
+          <div class="tile"><div class="k">Brander</div><div class="v" id="tBurn">–</div><div class="s" id="tBurnS">&nbsp;</div></div>
+        </div>
+
+        <div class="card a-chart">
+          <div class="hd"><h3 id="chartTitle">Laatste 24 uur</h3></div>
+          <div class="bd pad">
+            <div class="legend">
+              <span><i style="background:var(--s-boiler)"></i>Ketel</span>
+              <span><i style="background:var(--s-dhw)"></i>Buffervat</span>
+              <span><i style="background:var(--s-out)"></i>Buiten</span>
+              <span><i style="background:var(--faint);height:7px"></i>Brander aan</span>
+            </div>
+            <div class="plot"><div id="chart"></div><div id="tip"></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="page" id="heating"><h2>Verwarming</h2><p class="lead">Hoe warm de ketel stookt en wanneer er verwarmd wordt.</p><div id="pgHeating"></div></section>
+    <section class="page" id="dhw"><h2>Warm water</h2><p class="lead">Het buffervat voor sanitair warm water.</p><div id="pgDhw"></div></section>
+    <section class="page" id="tank"><h2>Tank</h2><p class="lead">Niveau en verbruik van de mazouttank.</p><div id="pgTank"></div></section>
+    <section class="page" id="sys"><h2>Systeem</h2><p class="lead">Hardware, netwerk en onderhoud.</p><div id="pgSys"></div></section>
+  </main>
+</div>
+<div id="toast"></div>
+<div id="cover"><div><div class="spin"></div><h2 id="coverT">Herstarten…</h2><p id="coverP">De sturing start opnieuw op. Deze pagina komt vanzelf terug.</p></div></div>
+
+<script>
+'use strict';
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const h = (t, a = {}, ...c) => { const e = document.createElement(t); for (const k in a) { const v = a[k]; if (k === 'class') e.className = v; else if (k === 'html') e.innerHTML = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (v !== false && v != null) e.setAttribute(k, v === true ? '' : v); } for (const x of c.flat()) if (x != null && x !== false) e.append(x.nodeType ? x : document.createTextNode(x)); return e; };
+const num = (v, d = 1) => v == null || isNaN(v) ? '–' : Number(v).toFixed(d).replace('.', ',');
+const eur = v => v == null || isNaN(v) ? '–' : '€ ' + Number(v).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+const deg = (v, d = 1) => v == null || isNaN(v) ? '–' : num(v, d) + '°';
+const getp = (o, p) => p.split('.').reduce((a, k) => a == null ? a : a[k], o);
+const setp = (o, p, v) => { const ks = p.split('.'); let a = o; ks.slice(0, -1).forEach(k => a = a[k] = a[k] || {}); a[ks.at(-1)] = v; };
+const hhmm = m => String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+const mins = s => { const [a, b] = (s || '0:0').split(':'); return (+a) * 60 + (+b); };
+let cfg = null, st = null, hist = null, toastT, pending = {}, saveT, saving = false;
+
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2800); }
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  let j = null; try { j = await r.json(); } catch (e) {}
+  if (!r.ok) throw new Error(j && j.error || 'Fout ' + r.status);
+  return j;
+}
+function savedText(t) { $$('[data-saved]').forEach(e => e.textContent = t); }
+
+/* ---------- Opslaan: elke wijziging gaat vanzelf naar de sturing ---------- */
+function queue(key, value, delay = 500) {
+  setp(pending, key, value); savedText('Opslaan…');
+  clearTimeout(saveT); saveT = setTimeout(flush, delay);
+}
+async function flush() {
+  if (saving) { saveT = setTimeout(flush, 200); return; }
+  const body = pending; pending = {}; saving = true;
+  try { cfg = await api('/api/config', body); savedText('Opgeslagen'); fill(true); setTimeout(() => { if (!saving) savedText(''); }, 2500); }
+  catch (e) { savedText('Niet opgeslagen'); toast(e.message); }
+  saving = false;
+}
+
+/* ---------- Velden ---------- */
+const N = (k, l, u, min, max, step, o = {}) => ({ k, l, u, t: 'num', min, max, step, ...o });
+const B = (k, l, o = {}) => ({ k, l, t: 'bool', ...o });
+const S = (k, l, opts, o = {}) => ({ k, l, t: 'sel', opts, ...o });
+const DAYNAMES = ['Maandag', 'Dinsdag', 'Woensdag', 'Donderdag', 'Vrijdag', 'Zaterdag', 'Zondag'], DAYS = ['Ma', 'Di', 'Wo', 'Do', 'Vr', 'Za', 'Zo'];
+const RELAYS = [1, 2, 3, 4].map(n => [n, 'Relais ' + n]);
+
+const PAGES = {
+pgHeating: [
+  { title: 'Stooklijn', intro: 'De buitentemperatuur bepaalt hoe warm de ketel wordt. Hoe kouder buiten, hoe warmer het water.', graph: 1,
+    seg: { k: 'curve.type', opts: [['manual', 'Handmatig'], ['linear', 'Lineair'], ['nonlinear', 'Niet-lineair']] }, fields: [
+    N('heating.summerTemp', 'Uitschakelgrens buitentemperatuur', '°C', 10, 30, .5, { hint: 'Boven deze buitentemperatuur gaat de verwarming uit (zomerstand). Warm water blijft werken. Ze komt terug zodra het 1 °C onder de grens zakt.' }),
+    N('curve.shift', 'Verschuiving', '°C', -15, 15, .5, { hint: 'Te koud in huis? Schuif de hele lijn omhoog.' }),
+    N('curve.targetCold', 'Keteltemperatuur bij vrieskou', '°C', 30, 90, 1, { show: 'manual' }),
+    N('curve.outdoorCold', 'Vrieskou is', '°C', -30, 10, 1, { show: 'manual', hint: 'Buitentemperatuur van het koude punt.' }),
+    N('curve.targetWarm', 'Keteltemperatuur bij zacht weer', '°C', 20, 90, 1, { show: 'manual' }),
+    N('curve.outdoorWarm', 'Zacht weer is', '°C', 0, 30, 1, { show: 'manual', hint: 'Buitentemperatuur van het warme punt.' }),
+    N('curve.slope', 'Helling', 'K/K', .2, 3.5, .05, { show: 'linear nonlinear', hint: 'Hoeveel graden de ketel warmer wordt per graad dat het buiten kouder wordt. Radiatoren: 1,4 tot 2,0. Vloerverwarming: 0,3 tot 0,5.' }),
+    N('curve.level', 'Voetpunt', '°C', 15, 60, 1, { show: 'linear nonlinear', hint: 'Keteltemperatuur bij de stookgrens: het begin van de lijn.' }),
+    N('curve.heatLimit', 'Stookgrens', '°C', 10, 25, .5, { show: 'linear nonlinear', hint: 'Buitentemperatuur waarbij de lijn begint.' }),
+    N('curve.designOutdoor', 'Ontwerp-buitentemperatuur', '°C', -30, 0, 1, { show: 'nonlinear', hint: 'De koudste dag waarvoor de installatie berekend is. Op dit punt raakt de kromme de lineaire lijn.' }),
+    N('curve.exponent', 'Radiatorexponent', '', 1, 2, .05, { show: 'nonlinear', hint: 'Hoe sterk de lijn doorbuigt. Radiatoren: 1,3. Vloerverwarming: 1,1. Bij 1,0 is de lijn recht.' }),
+    N('curve.minTarget', 'Minimale keteltemperatuur', '°C', 40, 70, 1, { hint: 'Beschermt de ketel tegen condensatie. Niet lager dan 55 °C zetten zonder de ketel te kennen.' }),
+    N('curve.maxTarget', 'Maximale keteltemperatuur', '°C', 55, 85, 1)] },
+  { title: 'Warmtevraag', intro: 'Wie beslist of er verwarmd moet worden.', fields: [
+    S('heating.source', 'Bron van de CV-vraag', [['thermostat', 'Bestaande kamerthermostaat'], ['ha', 'Home Assistant'], ['room', 'Eigen kamersensor']], { hint: 'Home Assistant stuurt de vraag via de schakelaar "CV-vraag". Er is nog geen eigen kamersensor aangesloten; die keuze valt terug op de reservebron.' }),
+    S('heating.fallback', 'Reservebron als de bron wegvalt', [['thermostat', 'Kamerthermostaat'], ['room', 'Eigen kamersensor'], ['on', 'Altijd verwarmen'], ['off', 'Niet verwarmen']]),
+    N('heating.pumpReleaseTemp', 'CV-pomp start vanaf', '°C', 30, 60, 1, { hint: 'De ketel komt eerst op temperatuur voor de pomp begint te draaien.' }),
+    N('heating.postRun', 'Pomp-nadraai', 's', 0, 1800, 30, { hint: 'Haalt de restwarmte uit de ketel nadat de brander stopt.' })] },
+  { title: 'Eigen kamersensor', intro: 'Alleen van toepassing als de bron op "Eigen kamersensor" staat.', fields: [
+    N('heating.comfortTemp', 'Comforttemperatuur', '°C', 10, 26, .5),
+    N('heating.ecoTemp', 'Verlaagde temperatuur', '°C', 5, 26, .5)],
+    sched: 'heating.schedule', schedHint: 'Binnen deze blokken geldt de comforttemperatuur, daarbuiten de verlaagde.' },
+  { title: 'Brander', intro: 'Voorkomt dat de brander te vaak start en stopt.', fields: [
+    N('burner.hysteresis', 'Schakelverschil', '°C', 2, 20, .5, { hint: 'De brander start als de ketel zoveel onder het doel zakt.' }),
+    N('burner.minOn', 'Minimale looptijd', 's', 30, 600, 10),
+    N('burner.minOff', 'Minimale rusttijd', 's', 30, 900, 10),
+    N('burner.maxTemp', 'Maximale keteltemperatuur', '°C', 60, 88, 1, { hint: 'Softwaregrens. De mechanische veiligheidsthermostaat blijft de echte beveiliging.' })] }],
+pgDhw: [
+  { title: 'Buffervat', fields: [
+    B('dhw.enabled', 'Warm water', { hint: 'Het buffervat wordt warm gehouden, ook zonder verwarmingsvraag.' }),
+    N('dhw.setpoint', 'Gewenste temperatuur', '°C', 40, 65, 1),
+    N('dhw.hysteresis', 'Bijladen bij een daling van', '°C', 2, 20, .5),
+    B('dhw.priority', 'Voorrang op verwarming', { hint: 'De CV-pomp wacht tot het buffervat geladen is.' }),
+    N('dhw.boilerBoost', 'Ketel warmer dan het vat', '°C', 5, 25, 1, { hint: 'Zoveel warmer stookt de ketel tijdens het laden.' }),
+    N('dhw.maxChargeMin', 'Maximale laadtijd', 'min', 10, 120, 5, { hint: 'Daarna krijgt de verwarming even voorrang.' })] },
+  { title: 'Tijdschema', intro: 'Binnen deze blokken geldt de gewenste temperatuur, daarbuiten de verlaagde.', fields: [
+    N('dhw.ecoSetpoint', 'Verlaagde temperatuur', '°C', 10, 65, 1)], sched: 'dhw.schedule' },
+  { title: 'Legionellabeveiliging', intro: 'Eén keer per week wordt het buffervat extra warm gestookt.', fields: [
+    B('dhw.legionellaEnabled', 'Wekelijks opwarmen'),
+    N('dhw.legionellaTemp', 'Temperatuur', '°C', 60, 70, 1),
+    S('dhw.legionellaDay', 'Dag', DAYNAMES.map((d, i) => [i, d]), { int: 1 }),
+    { k: 'dhw.legionellaStart', l: 'Starttijd', t: 'time' }] }],
+pgTank: [
+  { custom: 'tankview' },
+  { title: 'Tank', fields: [
+    N('tank.capacity', 'Inhoud', 'L', 100, 5000, 50),
+    N('tank.height', 'Inwendige hoogte', 'cm', 20, 300, 1),
+    N('tank.lowWarningPct', 'Waarschuwen onder', '%', 0, 50, 1),
+    S('tank.shape', 'Vorm', [['rect', 'Recht: inhoud evenredig met de hoogte'], ['table', 'Peiltabel: eigen punten (tank met inkepingen)'], ['cyl', 'Liggende cilinder']], { hint: 'Heeft de tank inkepingen of ronde hoeken, dan klopt de inhoud niet met de hoogte. Kies dan de peiltabel.' })], custom: 'tanktable' },
+  { title: 'Sensor', fields: [
+    S('tank.sensor', 'Type sensor', [['ultrasonic', 'Ultrasoon (A02YYUW)'], ['hydrostatic', 'Dompelsonde 4-20 mA (nog niet ondersteund)'], ['none', 'Geen sensor']]),
+    N('tank.sensorOffset', 'Afstand van sensor tot vol niveau', 'cm', 0, 100, .5, { hint: 'Hoe ver de sensor boven het oppervlak van een volle tank zit.' })] },
+  { title: 'Verbruik en kost', intro: 'Geschat uit de tijd dat de brander draait, omgerekend met het sproeierdebiet en de prijs per liter.', custom: 'usage', fields: [
+    N('tank.price', 'Prijs per liter', '€', 0, 3, .01, { hint: 'Wat je bij de laatste levering betaalde.' }),
+    N('burner.nozzleLph', 'Sproeierdebiet', 'L/u', .5, 10, .05, { hint: 'Hoeveel de brander per uur verstookt. Staat op het onderhoudsattest.' })] }],
+pgSys: [
+  { group: 'Bediening' },
+  { title: 'Schaduwmodus', intro: 'In schaduwmodus meet en rekent de sturing, maar ze bedient de relais niet. De oude thermostaten blijven dus de baas.', fields: [
+    B('hw.shadow', 'Schaduwmodus', { hint: 'Schakel dit pas uit als de sensoren kloppen en de relais getest zijn.', confirmOff: 'Schaduwmodus uitschakelen? Vanaf nu bedient de sturing de brander en de pompen echt.' })] },
+  { title: 'Simulatie', intro: 'De sturing rekent met een nagebootste ketel in plaats van met de sensoren. Handig om de instellingen, de stooklijn en Home Assistant uit te proberen zonder dat er iets is aangesloten.', fields: [
+    B('hw.simulation', 'Simulatie', { hint: 'Tijdens de simulatie blijven alle relais uit en verwarmt de ketel dus niet. De bediening staat op het overzicht.', confirmOn: 'Simulatie starten? De relais gaan uit: zolang de simulatie loopt, stuurt de sturing de ketel niet.' })] },
+  { group: 'Hardware' },
+  { title: 'Temperatuursensoren', intro: 'Warm een sensor op met je hand om te zien welke welke is, en kies dan zijn plaats.', custom: 'sensors' },
+  { title: 'Ingangen', intro: 'Zet alleen aan wat echt bedraad is: een niet-aangesloten ingang geeft willekeurige waarden.', custom: 'inputsinfo', fields: [
+    B('hw.thermostatInput', 'Kamerthermostaat'),
+    B('hw.autoSwitchInput', 'Schakelaar Auto / Manueel'),
+    B('hw.faultInput', 'Storingssignaal van de brander'),
+    B('hw.inputsActiveHigh', 'Signaal omkeren', { hint: 'De meeste optocouplermodules geven een laag signaal als er 230 V staat. Toont een ingang hierboven "actief" terwijl er geen spanning op staat, zet dit dan aan.' })] },
+  { title: 'Relais', intro: 'Kies een ander kanaal als een relais versleten is.', fields: [
+    S('hw.burnerRelay', 'Brander', RELAYS, { int: 1 }), S('hw.chPumpRelay', 'CV-pomp', RELAYS, { int: 1 }), S('hw.dhwPumpRelay', 'Boilerpomp', RELAYS, { int: 1 })], custom: 'relaytest' },
+  { group: 'Netwerk' },
+  { title: 'Wifi', custom: 'wifi' },
+  { title: 'Home Assistant', intro: 'Vul het adres van je MQTT-broker in (meestal het IP-adres van Home Assistant). De ketel verschijnt daarna vanzelf als toestel.', custom: 'mqttinfo', fields: [
+    B('mqtt.enabled', 'Koppeling'),
+    { k: 'mqtt.host', l: 'Adres van de broker', t: 'text', max: 64 },
+    N('mqtt.port', 'Poort', '', 1, 65535, 1, { noslider: 1 }),
+    { k: 'mqtt.user', l: 'Gebruikersnaam', t: 'text', max: 64 },
+    { k: 'mqtt.password', l: 'Wachtwoord', t: 'pass', max: 64, hint: 'Leeg laten om het bewaarde wachtwoord te houden.' }] },
+  { group: 'Onderhoud' },
+  { title: 'Interface', fields: [
+    { k: 'system.name', l: 'Naam', t: 'text', max: 32 },
+    { k: 'system.password', l: 'Nieuw wachtwoord', t: 'pass', max: 32, hint: 'Leeg laten om niets te wijzigen. Aanmelden gebeurt met gebruikersnaam "admin".' }] },
+  { title: 'Over dit toestel', custom: 'about' },
+  { title: 'Firmware', intro: 'Kies het bestand firmware.bin. Tijdens het bijwerken staan alle relais uit; daarna herstart de sturing.', custom: 'firmware' }]
+};
+
+function slide(r) { r.style.setProperty('--p', ((r.value - r.min) / (r.max - r.min) * 100) + '%'); }
+function field(f) {
+  const lab = h('span', { class: 'l' }, f.l, f.hint && h('span', { class: 'hint' }, f.hint));
+  if (f.t === 'bool') {
+    const sw = h('input', { type: 'checkbox', class: 'switch', 'data-k': f.k, 'aria-label': f.l, onchange: e => {
+      if (!e.target.checked && f.confirmOff && !confirm(f.confirmOff)) { e.target.checked = true; return; }
+      if (e.target.checked && f.confirmOn && !confirm(f.confirmOn)) { e.target.checked = false; return; }
+      queue(f.k, e.target.checked, 0); } });
+    return h('div', { class: 'fld' }, h('div', { class: 'fh' }, lab, sw));
+  }
+  if (f.t === 'sel') return h('div', { class: 'fld' }, lab, h('select', { class: 'inp', 'data-k': f.k, 'aria-label': f.l, onchange: e => { const v = f.int ? parseInt(e.target.value) : e.target.value; setp(cfg, f.k, v); queue(f.k, v, 0); applyCurveType(); } }, f.opts.map(([v, l]) => h('option', { value: v }, l))));
+  if (f.t === 'time') return h('div', { class: 'fld' }, h('div', { class: 'fh' }, lab, h('input', { type: 'time', class: 'inp', 'data-k': f.k, 'data-time': 1, 'aria-label': f.l, onchange: e => queue(f.k, mins(e.target.value), 0) })));
+  if (f.t === 'text') return h('div', { class: 'fld' }, lab, h('input', { type: 'text', class: 'inp', maxlength: f.max, 'data-k': f.k, 'aria-label': f.l, autocapitalize: 'none', onchange: e => queue(f.k, e.target.value.trim(), 0) }));
+  if (f.t === 'pass') return h('div', { class: 'fld' }, lab, h('input', { type: 'password', class: 'inp', maxlength: f.max, autocomplete: 'new-password', 'data-k': f.k, 'data-pass': 1, 'aria-label': f.l, onchange: e => { if (e.target.value) { queue(f.k, e.target.value, 0); e.target.value = ''; toast('Wachtwoord bewaard'); } } }));
+  const val = h('input', { type: 'number', class: 'val', step: f.step, min: f.min, max: f.max, 'data-k': f.k, 'aria-label': f.l, inputmode: 'decimal' });
+  const rng = f.noslider ? null : h('input', { type: 'range', min: f.min, max: f.max, step: f.step, 'data-r': f.k, 'aria-label': f.l });
+  const live = () => { if (f.k.startsWith('curve.') || f.k === 'heating.summerTemp') drawCurve(); };
+  val.addEventListener('change', () => { let v = parseFloat(val.value); if (isNaN(v)) return; v = Math.min(f.max, Math.max(f.min, v)); val.value = v; if (rng) { rng.value = v; slide(rng); } queue(f.k, v, 0); live(); });
+  if (rng) rng.addEventListener('input', () => { val.value = rng.value; slide(rng); queue(f.k, parseFloat(rng.value)); live(); });
+  return h('div', { class: 'fld', 'data-ct': f.show }, h('div', { class: 'fh' }, lab, h('span', { class: 'fv' }, val, h('span', { class: 'u' }, f.u))), rng);
+}
+// Toont alleen de velden die bij de gekozen vorm van de stooklijn horen.
+function applyCurveType() {
+  const t = cfg.curve.type;
+  $$('[data-ct]').forEach(e => e.hidden = !e.dataset.ct.split(' ').includes(t));
+  $$('[data-show]').forEach(e => { const [k, v] = e.dataset.show.split('='); e.hidden = String(getp(cfg, k)) !== v; });
+  $$('[data-seg] button').forEach(b => b.classList.toggle('on', b.dataset.v === String(getp(cfg, b.parentNode.dataset.seg))));
+}
+
+const CUSTOM = {
+  tankview: () => h('div', { id: 'tankview' }),
+  tanktable: () => h('div', { class: 'fld', 'data-show': 'tank.shape=table' }, h('span', { class: 'l' }, 'Peiltabel', h('span', { class: 'hint' }, 'Hoeveel liter er in de tank zit bij een bepaalde hoogte. Neem de peiltabel van de fabrikant over, of noteer na een levering het niveau en de inhoud. Tussen twee punten rekent de sturing in een rechte lijn.')), h('div', { id: 'tanktable' })),
+  usage: () => h('div', { id: 'usage' }),
+  sensors: () => [h('div', { id: 'sensors' }), h('div', { class: 'btns' }, h('button', { class: 'btn', onclick: loadSensors }, 'Opnieuw zoeken'))],
+  relaytest: () => [h('label', { class: 'lbl' }, 'Testen: het relais klikt 2 seconden (alleen in schaduwmodus)'), h('div', { class: 'btns', style: 'margin-top:8px' }, [1, 2, 3, 4].map(n => h('button', { class: 'btn sm', onclick: () => api('/api/relay-test', { channel: n }).then(() => toast('Relais ' + n + ' klikt 2 seconden')).catch(e => toast(e.message)) }, 'Relais ' + n)))],
+  wifi: () => [h('p', { id: 'wifiinfo', style: 'margin:6px 0 0;color:var(--muted);font-size:13.5px' }),
+    h('ul', { class: 'nets', id: 'nets', hidden: true }),
+    h('label', { class: 'lbl', for: 'wssid' }, 'Netwerknaam'), h('input', { class: 'inp', id: 'wssid', maxlength: 32, autocapitalize: 'none', autocomplete: 'off' }),
+    h('label', { class: 'lbl', for: 'wpass' }, 'Wachtwoord'), h('input', { class: 'inp', id: 'wpass', type: 'password', maxlength: 64, autocomplete: 'off' }),
+    h('div', { class: 'btns' }, h('button', { class: 'btn pri', onclick: saveWifi }, 'Verbinden'), h('button', { class: 'btn', id: 'scanBtn', onclick: scanWifi }, 'Netwerken zoeken'))],
+  mqttinfo: () => h('div', { class: 'res', id: 'mqttinfo', style: 'margin:10px 0 2px' }),
+  inputsinfo: () => h('dl', { class: 'info', id: 'inputsinfo', style: 'margin:10px 0 6px' }),
+  about: () => h('dl', { class: 'info', id: 'about', style: 'margin-top:6px' }),
+  firmware: () => [h('input', { type: 'file', id: 'fw', accept: '.bin', style: 'margin-top:12px' }), h('div', { class: 'btns' }, h('button', { class: 'btn pri', onclick: uploadFw }, 'Bijwerken'), h('button', { class: 'btn danger', onclick: restart }, 'Herstarten'))]
+};
+
+function buildPages() {
+  for (const id in PAGES) {
+    const box = $('#' + id);
+    for (const g of PAGES[id]) {
+      if (g.group) { box.append(h('div', { class: 'group' }, g.group)); continue; }
+      if (g.custom && !g.title) { box.append(CUSTOM[g.custom]()); continue; }
+      const bd = h('div', { class: 'bd' });
+      if (g.seg) bd.append(h('div', { class: 'seg', 'data-seg': g.seg.k, role: 'group', 'aria-label': 'Vorm van de stooklijn' }, g.seg.opts.map(([v, l]) => h('button', { 'data-v': v, onclick: () => { setp(cfg, g.seg.k, v); queue(g.seg.k, v, 0); applyCurveType(); drawCurve(); } }, l))));
+      if (g.graph) bd.append(h('div', { class: 'plot', id: 'curve', style: 'margin:12px 0 4px' }), h('div', { class: 'formula', id: 'formula' }));
+      if (['mqttinfo', 'usage', 'inputsinfo'].includes(g.custom)) bd.append(CUSTOM[g.custom]());
+      if (g.fields) g.fields.forEach(f => bd.append(field(f)));
+      if (g.sched) bd.append(h('div', { class: 'fld' }, h('span', { class: 'l' }, 'Blokken', h('span', { class: 'hint' }, g.schedHint || 'Per blok: de dagen en de uren.')), h('div', { 'data-sched': g.sched })));
+      if (g.custom && !['mqttinfo', 'usage', 'inputsinfo'].includes(g.custom)) bd.append(...[CUSTOM[g.custom]()].flat());
+      box.append(h('div', { class: 'card' }, h('div', { class: 'hd' }, h('h3', {}, g.title), g.intro && h('p', {}, g.intro)), bd));
+    }
+  }
+}
+function fill(keepFocus) {
+  $$('[data-k]').forEach(e => {
+    if (e.dataset.pass || (keepFocus && e === document.activeElement)) return;
+    const v = getp(cfg, e.dataset.k);
+    if (e.type === 'checkbox') e.checked = !!v; else if (e.dataset.time) e.value = hhmm(v || 0); else e.value = v ?? '';
+  });
+  $$('[data-r]').forEach(r => { if (keepFocus && r === document.activeElement) return; r.value = getp(cfg, r.dataset.r); slide(r); });
+  $$('[data-sched]').forEach(e => { if (!keepFocus || !e.contains(document.activeElement)) drawSched(e); });
+  $$('#modeBtns button').forEach(b => b.classList.toggle('on', b.dataset.mode === cfg.mode));
+  $('#modeHint').textContent = { off: 'Alles uit. Alleen de vorstbeveiliging blijft werken.', dhw: 'Geen verwarming, wel warm water.', auto: 'Verwarming en warm water, met automatische zomerstand.' }[cfg.mode] || '';
+  applyCurveType(); drawCurve();
+  const tt = $('#tanktable'); if (tt && !(keepFocus && tt.contains(document.activeElement))) drawTankTable();
+}
+
+/* ---------- Tijdschema's ---------- */
+function drawSched(box) {
+  const key = box.dataset.sched, list = JSON.parse(JSON.stringify(getp(cfg, key) || []));
+  const save = redraw => { queue(key, list, 0); setp(cfg, key, list); if (redraw) drawSched(box); };
+  box.textContent = '';
+  if (!list.length) box.append(h('div', { class: 'empty', style: 'padding:14px 0 4px;text-align:left' }, 'Geen blokken: altijd actief.'));
+  list.forEach((b, i) => box.append(h('div', { class: 'blk' },
+    h('div', { class: 'days' }, DAYS.map((d, n) => h('button', { class: b.days & (1 << n) ? 'on' : '', 'aria-pressed': !!(b.days & (1 << n)), title: DAYNAMES[n], onclick: () => { b.days ^= 1 << n; save(true); } }, d))),
+    h('input', { type: 'time', class: 'inp', value: hhmm(b.start), 'aria-label': 'Van', onchange: e => { b.start = mins(e.target.value); save(); } }), h('span', { class: 't' }, 'tot'),
+    h('input', { type: 'time', class: 'inp', value: hhmm(b.end), 'aria-label': 'Tot', onchange: e => { b.end = mins(e.target.value); save(); } }),
+    h('span', { class: 'sp' }), h('button', { class: 'btn sm danger', onclick: () => { list.splice(i, 1); save(true); } }, 'Verwijderen'))));
+  if (list.length < 8) box.append(h('div', { class: 'btns', style: 'margin-top:8px' }, h('button', { class: 'btn sm', onclick: () => { list.push({ days: 31, start: 360, end: 1320 }); save(true); } }, 'Blok toevoegen')));
+}
+
+/* ---------- Peiltabel van de tank ---------- */
+function tableLiters(tk, cm) {
+  const pts = tk.table || []; if (tk.shape !== 'table' || !pts.length) return cm / tk.height * tk.capacity;
+  let pc = 0, pl = 0;
+  for (const p of pts) { if (cm <= p.cm) return p.cm - pc <= 0 ? p.l : pl + (cm - pc) / (p.cm - pc) * (p.l - pl); pc = p.cm; pl = p.l; }
+  return pl;
+}
+function drawTankTable() {
+  const box = $('#tanktable'); if (!box || !cfg) return;
+  const tk = cfg.tank, list = JSON.parse(JSON.stringify(tk.table || []));
+  const save = () => { list.sort((a, b) => a.cm - b.cm); tk.table = list; queue('tank.table', list, 0); drawTankTable(); };
+  const numIn = (v, max, lbl, set) => h('input', { type: 'number', class: 'inp n', value: v, min: 0, max, step: 1, inputmode: 'decimal', 'aria-label': lbl, onchange: e => { const x = parseFloat(e.target.value); if (!isNaN(x)) { set(Math.min(max, Math.max(0, x))); save(); } } });
+  box.textContent = '';
+  box.append(h('div', { class: 'plot', id: 'tankplot', style: 'margin:12px 0 4px' }));
+  if (!list.length) box.append(h('div', { class: 'empty', style: 'text-align:left;padding:10px 0 4px' }, 'Nog geen punten. Zolang rekent de sturing met een rechte tank.'));
+  list.forEach((p, i) => box.append(h('div', { class: 'blk' },
+    numIn(p.cm, tk.height, 'Hoogte in cm', x => p.cm = x), h('span', { class: 't' }, 'cm hoog ='), numIn(p.l, tk.capacity, 'Inhoud in liter', x => p.l = x), h('span', { class: 't' }, 'liter'),
+    h('span', { class: 'sp' }), h('button', { class: 'btn sm danger', onclick: () => { list.splice(i, 1); save(); } }, 'Verwijderen'))));
+  const btns = h('div', { class: 'btns', style: 'margin-top:8px' });
+  if (!list.length) btns.append(h('button', { class: 'btn sm', onclick: () => { [.25, .5, .75, 1].forEach(f => list.push({ cm: Math.round(tk.height * f), l: Math.round(tk.capacity * f) })); save(); } }, 'Begin met een rechte tank'));
+  if (list.length < 12) {
+    btns.append(h('button', { class: 'btn sm', onclick: () => { const last = list.at(-1), cm = last ? Math.min(tk.height, last.cm + 10) : Math.round(tk.height / 2); list.push({ cm, l: Math.round(tableLiters(tk, cm)) }); save(); } }, 'Punt toevoegen'));
+    if (st && st.tank.level != null) btns.append(h('button', { class: 'btn sm', onclick: () => { const cm = Math.round(st.tank.level); list.push({ cm, l: Math.round(tableLiters(tk, cm)) }); save(); toast('Punt op ' + cm + ' cm toegevoegd: vul nu de juiste inhoud in'); } }, 'Huidig niveau als punt'));
+  }
+  box.append(btns); drawTankPlot();
+}
+function drawTankPlot() {
+  const box = $('#tankplot'); if (!box || !cfg) return;
+  const tk = cfg.tank, W = 720, H = 240, L = 50, R = 14, T = 16, B = 46;
+  const X = c => L + c / tk.height * (W - L - R), Y = l => T + (1 - Math.min(1, l / tk.capacity)) * (H - T - B);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Inhoud van de tank in functie van de hoogte">`;
+  for (let i = 0; i <= 4; i++) { const l = tk.capacity * i / 4; s += `<line x1="${L}" x2="${W - R}" y1="${Y(l)}" y2="${Y(l)}" stroke="var(--line)"/><text x="${L - 8}" y="${Y(l) + 4}" text-anchor="end">${Math.round(l)} L</text>`; }
+  for (let i = 0; i <= 6; i++) { const c = tk.height * i / 6; s += `<text x="${X(c)}" y="${H - B + 18}" text-anchor="middle">${Math.round(c)}</text>`; }
+  s += `<text x="${(L + W - R) / 2}" y="${H - 8}" text-anchor="middle">hoogte in cm</text>`;
+  s += `<line x1="${X(0)}" y1="${Y(0)}" x2="${X(tk.height)}" y2="${Y(tk.capacity)}" stroke="var(--faint)" stroke-width="1.500" stroke-dasharray="5 5"/>`;
+  const pts = [{ cm: 0, l: 0 }, ...(tk.table || [])]; const last = pts.at(-1); if (last.cm < tk.height) pts.push({ cm: tk.height, l: last.l });
+  s += `<path d="${pts.map((p, i) => (i ? 'L' : 'M') + X(p.cm).toFixed(1) + ' ' + Y(p.l).toFixed(1)).join('')}" fill="none" stroke="var(--accent)" stroke-width="2.500" stroke-linejoin="round"/>`;
+  (tk.table || []).forEach(p => s += `<circle cx="${X(p.cm)}" cy="${Y(p.l)}" r="5" fill="var(--accent)" stroke="var(--surface)" stroke-width="2"/>`);
+  const lv = st && st.tank.level;
+  if (lv != null) { const l = tableLiters(tk, lv), left = X(lv) > W - 190; s += `<line x1="${X(lv)}" x2="${X(lv)}" y1="${T}" y2="${H - B}" stroke="var(--faint)" stroke-dasharray="3 4"/><circle cx="${X(lv)}" cy="${Y(l)}" r="6" fill="var(--text)" stroke="var(--surface)" stroke-width="2.500"/><text x="${X(lv) + (left ? -11 : 11)}" y="${Y(l) + (Y(l) < 44 ? 22 : -11)}" text-anchor="${left ? 'end' : 'start'}" style="fill:var(--text);font-weight:620;font-size:13px">nu ${num(lv, 0)} cm → ${num(l, 0)} L</text>`; }
+  box.innerHTML = s + '</svg>';
+}
+
+/* ---------- Stooklijn ---------- */
+// Zelfde berekening als de firmware (lib/control/src/HeatingCurve.h).
+function curveRaw(c, x) {
+  let v;
+  if (c.type === 'linear') v = c.level + c.slope * (c.heatLimit - x);
+  else if (c.type === 'nonlinear') { const span = c.heatLimit - c.designOutdoor, r = span > 0 ? (c.heatLimit - x) / span : 0; v = c.level + c.slope * span * (r > 0 ? Math.pow(r, 1 / Math.max(1, c.exponent)) : r); }
+  else { const span = c.outdoorWarm - c.outdoorCold, t = span > 0 ? Math.min(1, Math.max(0, (x - c.outdoorCold) / span)) : 0; v = c.targetCold + t * (c.targetWarm - c.targetCold); }
+  return v + c.shift;
+}
+const curveAt = (c, x) => Math.min(c.maxTarget, Math.max(c.minTarget, curveRaw(c, x)));
+function drawCurve() {
+  const box = $('#curve'); if (!box || !cfg) return;
+  const c = { ...cfg.curve }; $$('input[data-k^="curve."]').forEach(e => { const v = parseFloat(e.value); if (!isNaN(v)) c[e.dataset.k.slice(6)] = v; });
+  const W = 720, H = 270, L = 42, R = 14, T = 12, B = 48, x0 = -20, x1 = 25, y0 = 20, y1 = 90;
+  const X = x => L + (x - x0) / (x1 - x0) * (W - L - R), Y = y => T + (y1 - Math.min(y1, Math.max(y0, y))) / (y1 - y0) * (H - T - B);
+  const n1 = v => num(v, 1).replace(',0', ''), sh = c.shift ? (c.shift > 0 ? ' + ' : ' − ') + n1(Math.abs(c.shift)) : '';
+  $('#formula').innerHTML = (c.type === 'linear' ? `Ketel = <b>${n1(c.level)}</b> + <b>${num(c.slope, 2)}</b> × (<b>${n1(c.heatLimit)}</b> − buiten)${sh}`
+    : c.type === 'nonlinear' ? `Ketel = <b>${n1(c.level)}</b> + <b>${n1(c.slope * (c.heatLimit - c.designOutdoor))}</b> × ((<b>${n1(c.heatLimit)}</b> − buiten) / <b>${n1(c.heatLimit - c.designOutdoor)}</b>)<sup>1/${num(c.exponent, 2)}</sup>${sh}`
+    : `Rechte lijn van <b>${n1(c.targetCold)}°</b> bij <b>${n1(c.outdoorCold)}°</b> buiten naar <b>${n1(c.targetWarm)}°</b> bij <b>${n1(c.outdoorWarm)}°</b> buiten${sh}`)
+    + ` · begrensd tussen <b>${n1(c.minTarget)}°</b> en <b>${n1(c.maxTarget)}°</b>`;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Stooklijn">`;
+  let raw = ''; for (let x = x0; x <= x1; x += .5) raw += (raw ? 'L' : 'M') + X(x).toFixed(1) + ' ' + Y(curveRaw(c, x)).toFixed(1);
+  s += `<rect x="${L}" y="${Y(c.maxTarget)}" width="${W - L - R}" height="${Math.max(0, Y(c.minTarget) - Y(c.maxTarget))}" fill="var(--accent)" opacity=".06"/>`;
+  for (let y = 20; y <= 90; y += 10) s += `<line x1="${L}" x2="${W - R}" y1="${Y(y)}" y2="${Y(y)}" stroke="var(--line)"/><text x="${L - 8}" y="${Y(y) + 4}" text-anchor="end">${y}°</text>`;
+  for (let x = -20; x <= 25; x += 5) s += `<text x="${X(x)}" y="${H - B + 18}" text-anchor="middle">${x}°</text>`;
+  s += `<text x="${(L + W - R) / 2}" y="${H - 8}" text-anchor="middle">buitentemperatuur</text>`;
+  let d = ''; for (let x = x0; x <= x1; x += .5) d += (d ? 'L' : 'M') + X(x).toFixed(1) + ' ' + Y(curveAt(c, x)).toFixed(1);
+  s += `<path d="${raw}" fill="none" stroke="var(--faint)" stroke-width="1.500" stroke-dasharray="5 5"/>`;
+  s += `<path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+  // Uitschakelgrens: rechts daarvan staat de verwarming uit.
+  const offEl = $('[data-k="heating.summerTemp"]'), off = offEl ? parseFloat(offEl.value) : NaN;
+  if (!isNaN(off) && off < x1) s += `<rect x="${X(off)}" y="${T}" width="${W - R - X(off)}" height="${H - T - B}" fill="var(--surface)" opacity=".72"/><line x1="${X(off)}" x2="${X(off)}" y1="${T}" y2="${H - B}" stroke="var(--muted)" stroke-width="1.500"/><text x="${X(off) + 8}" y="${T + 16}" style="fill:var(--text);font-weight:620">verwarming uit</text><text x="${X(off) + 8}" y="${T + 32}">boven ${n1(off)}°</text>`;
+  const o = st && st.temps.outdoor;
+  if (o != null && o >= x0 && o <= x1) { const v = curveAt(c, o), left = X(o) > W - 170; s += `<line x1="${X(o)}" x2="${X(o)}" y1="${T}" y2="${H - B}" stroke="var(--faint)" stroke-dasharray="3 4"/><circle cx="${X(o)}" cy="${Y(v)}" r="6" fill="var(--accent)" stroke="var(--surface)" stroke-width="2.500"/><text x="${X(o) + (left ? -11 : 11)}" y="${Y(v) - 11}" text-anchor="${left ? 'end' : 'start'}" style="fill:var(--text);font-weight:620;font-size:13px">nu ${num(o)}° buiten → ${!isNaN(off) && o >= off ? 'verwarming uit' : 'ketel ' + num(v, 0) + '°'}</text>`; }
+  box.innerHTML = s + '</svg>';
+}
+
+/* ---------- Grafiek 24 uur ---------- */
+async function loadHistory() { try { hist = await api('/api/history'); drawChart(); } catch (e) {} }
+function drawChart() {
+  const box = $('#chart'); if (!hist) return; const n = hist.boiler.length;
+  const all = [...hist.boiler, ...hist.dhw, ...hist.outdoor].filter(v => v != null);
+  if (n < 2 || !all.length) { box.innerHTML = '<div class="empty">Nog te weinig metingen. De grafiek vult zich na enkele minuten.</div>'; return; }
+  const W = 860, H = 260, L = 40, R = 62, T = 10, B = 44;
+  let lo = Math.floor((Math.min(...all) - 3) / 10) * 10, hi = Math.ceil((Math.max(...all) + 3) / 10) * 10; if (hi - lo < 20) hi = lo + 20;
+  const X = i => L + i / (n - 1) * (W - L - R), Y = v => T + (hi - v) / (hi - lo) * (H - T - B), now = Date.now();
+  const at = i => new Date(now - (n - 1 - i) * hist.interval * 1000);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Temperaturen van de laatste 24 uur">`;
+  const step = (hi - lo) > 60 ? 20 : 10; for (let y = lo; y <= hi; y += step) s += `<line x1="${L}" x2="${W - R}" y1="${Y(y)}" y2="${Y(y)}" stroke="var(--line)"/><text x="${L - 7}" y="${Y(y) + 4}" text-anchor="end">${y}°</text>`;
+  const span = n * hist.interval / 60, tick = span > 720 ? 240 : span > 180 ? 60 : span > 60 ? 30 : 10;
+  for (let i = 0; i < n; i++) { const t = at(i), m = t.getHours() * 60 + t.getMinutes(); if (m % tick === 0 && X(i) > L + 14 && X(i) < W - R - 14) s += `<text x="${X(i)}" y="${H - B + 31}" text-anchor="middle">${hhmm(m)}</text>`; }
+  let run = -1; for (let i = 0; i <= n; i++) { const on = i < n && (hist.flags[i] & 1); if (on && run < 0) run = i; if (!on && run >= 0) { s += `<rect x="${X(run)}" y="${H - B + 6}" width="${Math.max(1.5, X(i - 1) - X(run))}" height="7" rx="2" fill="var(--faint)"/>`; run = -1; } }
+  const ends = [];
+  for (const [key, col, lbl] of [['boiler', '--s-boiler', 'Ketel'], ['dhw', '--s-dhw', 'Vat'], ['outdoor', '--s-out', 'Buiten']]) {
+    let d = '', pen = false; hist[key].forEach((v, i) => { if (v == null) { pen = false; return; } d += (pen ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); pen = true; });
+    s += `<path d="${d}" fill="none" stroke="var(${col})" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    if (hist[key][n - 1] != null) ends.push({ y: Y(hist[key][n - 1]), lbl });
+  }
+  ends.sort((a, b) => a.y - b.y); for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 14) ends[i].y = ends[i - 1].y + 14;
+  ends.forEach(e => s += `<text x="${W - R + 8}" y="${e.y + 4}">${e.lbl}</text>`);
+  s += `<line id="cross" y1="${T}" y2="${H - B}" stroke="var(--faint)" style="display:none"/><rect id="hit" x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B + 16}" fill="transparent"/></svg>`;
+  box.innerHTML = s;
+  const hit = box.querySelector('#hit'), cross = box.querySelector('#cross'), tip = $('#tip'), svg = box.querySelector('svg');
+  const move = ev => { const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) / r.width * W, i = Math.max(0, Math.min(n - 1, Math.round((px - L) / (W - L - R) * (n - 1)))), t = at(i);
+    cross.setAttribute('x1', X(i)); cross.setAttribute('x2', X(i)); cross.style.display = '';
+    tip.innerHTML = `<b>${hhmm(t.getHours() * 60 + t.getMinutes())}</b>${hist.flags[i] & 1 ? ' · brander aan' : ''}<br><i style="background:var(--s-boiler)"></i>Ketel ${deg(hist.boiler[i])}<br><i style="background:var(--s-dhw)"></i>Buffervat ${deg(hist.dhw[i])}<br><i style="background:var(--s-out)"></i>Buiten ${deg(hist.outdoor[i])}`;
+    tip.style.display = 'block'; const cx = X(i) / W * r.width; tip.style.left = (cx > r.width / 2 ? cx - tip.offsetWidth - 12 : cx + 12) + 'px'; };
+  hit.addEventListener('pointermove', move); hit.addEventListener('pointerdown', move); hit.addEventListener('pointerleave', () => { tip.style.display = 'none'; cross.style.display = 'none'; });
+}
+
+/* ---------- Live status ---------- */
+const STATE = { off: 'Uit', manual: 'Manueel', standby: 'Stand-by', dhw: 'Warm water laden', heating: 'Verwarmen', postrun: 'Nadraai', frost: 'Vorstbeveiliging', fault: 'Storing' };
+const FAULT = { boilerSensor: ['Ketelsensor ontbreekt', 'De brander is geblokkeerd tot de ketelsensor werkt en toegewezen is.', 1], dhwSensor: ['Sensor van het buffervat ontbreekt', 'Warm water is uitgeschakeld tot de sensor werkt en toegewezen is.', 1], outdoorSensor: ['Buitensensor ontbreekt', 'Er wordt gerekend met een vaste buitentemperatuur.', 0], burnerLockout: ['Brander in storing', 'Controleer de brander en druk op zijn resetknop.', 1], overheat: ['Ketel te warm', 'De brander is uit en de pompen draaien om warmte af te voeren.', 1], demandFallback: ['CV-vraag op reservebron', 'De gekozen bron voor de CV-vraag is niet beschikbaar.', 0], dhwTimeout: ['Buffervat niet op temperatuur', 'De maximale laadtijd is overschreden.', 0] };
+const SRC = { ha: 'Home Assistant', room: 'eigen kamersensor', thermostat: 'kamerthermostaat', on: 'altijd aan', none: 'geen bron' };
+const ICO = { warn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 3 19.500h18zM12 10v4.500M12 17.200v.1"/></svg>', eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/></svg>', wifi: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9.500a12 12 0 0 1 16 0M7 13a7.500 7.500 0 0 1 10 0M10 16.500a3 3 0 0 1 4 0"/><circle cx="12" cy="19.500" r=".6" fill="currentColor"/></svg>' };
+const bars = rssi => { const n = rssi >= -60 ? 4 : rssi >= -70 ? 3 : rssi >= -80 ? 2 : 1; return '<span class="bars">' + [5, 8, 11, 14].map((px, i) => `<i class="${i < n ? 'on' : ''}" style="height:${px}px"></i>`).join('') + '</span>'; };
+const sig = rssi => rssi >= -60 ? 'Sterk' : rssi >= -70 ? 'Goed' : rssi >= -80 ? 'Matig' : 'Zwak';
+const note = (cls, ico, title, text, btn) => h('div', { class: 'card banner ' + cls }, h('div', { class: 'ico', html: ico }), h('div', { class: 'tx' }, h('h3', {}, title), h('p', {}, text)), btn);
+const go = tab => $(`#nav [data-tab=${tab}]`).click();
+let notesKey = '';
+
+function render() {
+  const s = st, t = s.temps, o = s.out, u = s.usage || {}, price = u.price || 0;
+  $('#title').textContent = s.name; document.title = s.name;
+  const cls = s.state === 'fault' ? 'bad' : ['dhw', 'heating', 'frost'].includes(s.state) ? 'on' : s.state === 'off' ? 'off' : s.state === 'postrun' ? 'warn' : 'ok';
+  $$('[data-sdot]').forEach(e => e.className = 'dot ' + cls); $$('[data-stext]').forEach(e => e.textContent = STATE[s.state] || s.state);
+  $('#sBoilerS').textContent = 'Ketel ' + deg(t.boiler, 0) + (s.target == null ? '' : ' · doel ' + num(s.target, 0) + '°');
+  const dh = cfg && cfg.dhw;
+  $('#sDhwDot').className = 'dot ' + (!dh || !dh.enabled ? 'off' : t.dhw == null ? 'bad' : s.state === 'dhw' ? 'on' : 'ok');
+  $('#sDhwS').textContent = !dh || !dh.enabled ? 'Uitgeschakeld' : deg(t.dhw, 0) + ' · gewenst ' + num(dh.setpoint, 0) + '°';
+  $('#sTankDot').className = 'dot ' + (s.tank.pct == null ? 'off' : s.tank.low ? 'warn' : 'ok');
+  $('#sTankS').textContent = s.tank.pct == null ? 'Geen meting' : num(s.tank.liters, 0) + ' L · ' + num(s.tank.pct, 0) + ' %';
+  $('#sWifiIc').innerHTML = s.wifi.connected ? bars(s.wifi.rssi) : '<i class="dot warn"></i>';
+  $('#sWifi').textContent = s.wifi.connected ? sig(s.wifi.rssi) + ' · ' + s.wifi.ssid : s.wifi.ap ? 'Eigen hotspot' : 'Niet verbonden';
+  const m = s.mqtt || {}; $('#sHaRow').hidden = !m.enabled;
+  $('#sHaDot').className = 'dot ' + (m.haOnline ? 'ok' : m.connected ? 'warn' : 'bad');
+  $('#sHa').textContent = m.haOnline ? 'Verbonden via MQTT' : m.connected ? 'Home Assistant offline' : 'Geen verbinding';
+
+  // Meldingen: alleen opnieuw opbouwen als er iets verandert.
+  const sm = s.sim || {};
+  $('#simCard').hidden = !sm.active;
+  if (sm.active) {
+    for (const [id, v] of [['simOut', sm.outdoor], ['simSp', sm.roomSetpoint]]) { const r = $('#' + id); if (r !== document.activeElement) { r.value = v; slide(r); $('#' + id + 'V').textContent = num(v); } }
+    $('#simRoom').textContent = 'In de woning is het nu ' + num(sm.room) + ' °C.';
+    $$('#simSpeed button').forEach(b => b.classList.toggle('on', +b.dataset.v === sm.speed));
+    $('#simTap').disabled = sm.tapping; $('#simTap').textContent = sm.tapping ? 'Er wordt getapt…' : 'Warm water tappen';
+  }
+  const key = [s.shadow, sm.active, s.faults.join(), s.tank.low, s.wifi.setup].join('|');
+  if (key !== notesKey) {
+    notesKey = key; const box = $('#notes'); box.textContent = '';
+    s.faults.forEach(f => { const d = FAULT[f] || [f, '', 1]; box.append(note(d[2] ? 'bad' : '', ICO.warn, d[0], d[1], /Sensor|sensor/.test(d[0]) && h('button', { class: 'btn', onclick: () => go('sys') }, 'Sensoren'))); });
+    if (s.tank.low) box.append(note('', ICO.warn, 'Mazouttank bijna leeg', 'Tijd om te bestellen.', h('button', { class: 'btn', onclick: () => go('tank') }, 'Tank')));
+    if (sm.active) box.append(note('', ICO.eye, 'Simulatie actief', 'Alle waarden komen van een nagebootste ketel. De relais staan uit en de echte ketel wordt niet gestuurd.', h('button', { class: 'btn', onclick: () => go('sys') }, 'Systeem')));
+    else if (s.shadow) box.append(note('', ICO.eye, 'Schaduwmodus', 'De sturing meet en rekent, maar bedient de relais nog niet.', h('button', { class: 'btn', onclick: () => go('sys') }, 'Systeem')));
+    if (s.wifi.setup) box.append(note('', ICO.wifi, 'Verbind met je wifi', 'De sturing hangt nog niet aan je thuisnetwerk.', h('button', { class: 'btn pri', onclick: () => go('sys') }, 'Wifi instellen')));
+  }
+
+  $('#chartTitle').textContent = sm.active ? 'Verloop van de simulatie' : 'Laatste 24 uur';
+  $('#vBoiler').textContent = deg(t.boiler); $('#vDhw').textContent = deg(t.dhw); $('#vFlow').textContent = deg(t.flow);
+  $('#vTarget').textContent = s.target == null ? 'geen vraag' : 'doel ' + num(s.target, 0) + '°';
+  $('#vDhwSp').textContent = dh && dh.enabled ? 'gewenst ' + num(dh.setpoint, 0) + '°' : 'uitgeschakeld';
+  $('#flame').classList.toggle('on', o.burner);
+  $('#uCh').classList.toggle('on', o.chPump); $('#uDhw').classList.toggle('on', o.dhwPump);
+  $('#pCh').classList.toggle('hot', o.chPump); $('#pDhw').classList.toggle('hot', o.dhwPump); $('#pSup').classList.toggle('hot', o.chPump || o.dhwPump);
+  $('#liveText').textContent = (sm.active ? 'Simulatie · ' : '') + (STATE[s.state] || s.state) + ' · brander ' + (o.burner ? 'aan' : 'uit');
+  $('#liveClock').textContent = s.time ? s.time.slice(11) : '';
+  $('#tOut').textContent = deg(t.outdoor); $('#tOutS').textContent = s.summer ? 'Zomerstand' : 'CV via ' + (SRC[s.source] || s.source);
+  $('#tTank').textContent = s.tank.liters == null ? '–' : num(s.tank.liters, 0) + ' L'; $('#tTankS').textContent = s.tank.pct == null ? 'Geen meting' : num(s.tank.pct, 0) + ' % vol · ' + eur(s.tank.liters * price); $('#tTankM').style.width = Math.max(0, Math.min(100, s.tank.pct || 0)) + '%';
+  $('#tFlow').textContent = deg(t.flow, 0) + ' / ' + deg(t.return, 0); $('#tFlowS').textContent = 'CV-pomp ' + (o.chPump ? 'aan' : 'uit');
+  $('#tBurn').textContent = o.burner ? 'Aan' : 'Uit'; $('#tBurnS').textContent = num(s.burner.runSeconds / 3600, 0) + ' u · ' + s.burner.starts + ' starts';
+
+  const tv = $('#tankview');
+  if (tv) tv.innerHTML = '<div class="card"><div class="bd pad">' + (s.tank.pct == null ? '<div class="empty">Geen meting van de tanksensor.</div>' : `<div class="bignum">${num(s.tank.liters, 0)} <small>liter · ${num(s.tank.pct, 0)} % vol</small></div><div class="meter big"><i style="width:${Math.max(0, Math.min(100, s.tank.pct))}%"></i></div>`) + `<dl class="info"><dt>Afstand sensor tot oppervlak</dt><dd>${num(s.tank.distance)} cm</dd><dt>Vloeistofhoogte</dt><dd>${num(s.tank.level)} cm</dd><dt>Waarde van de inhoud</dt><dd>${s.tank.liters == null ? '–' : eur(s.tank.liters * price)}</dd><dt>Branderuren</dt><dd>${num(s.burner.runSeconds / 3600, 1)} u</dd></dl></div></div>`;
+  const ub = $('#usage');
+  if (ub) ub.innerHTML = '<div class="usage"><span class="h">Periode</span><span class="h r">Liter</span><span class="h r">Kost</span>' + [['Vandaag', u.today], ['Gisteren', u.yesterday], ['Deze maand', u.month], ['Vorige maand', u.lastMonth], ['Dit jaar', u.year], ['Vorig jaar', u.lastYear], ['Sinds de start', u.total]].map(([k, v]) => `<span class="k">${k}</span><span class="r">${num(v, 1)} L</span><span class="e">${eur((v || 0) * price)}</span>`).join('') + '</div>' + (u.clock ? '' : '<div class="res bad">De klok is nog niet gelijkgezet. Dag, maand en jaar beginnen pas te tellen zodra de sturing via wifi de tijd kent.</div>');
+  if ($('#tank').classList.contains('on') && !$('#tanktable').contains(document.activeElement)) drawTankPlot();
+  const ii = $('#inputsinfo'), inp = s.inputs;
+  if (ii && inp) ii.innerHTML = [['Kamerthermostaat meet nu', inp.thermostat], ['Schakelaar meet nu', inp.autoSwitch], ['Storingssignaal meet nu', inp.fault]].map(([k, v]) => `<dt>${k}</dt><dd style="font-weight:620;color:var(--${v ? 'accent' : 'muted'})">${v ? 'actief (230 V)' : 'niet actief'}</dd>`).join('');
+  const mi = $('#mqttinfo'); if (mi) { mi.className = 'res ' + (m.haOnline ? 'ok' : m.enabled ? 'bad' : ''); mi.textContent = !m.enabled ? 'Uitgeschakeld.' : !m.connected ? 'Geen verbinding met de broker. Elke 30 seconden wordt opnieuw geprobeerd.' : !m.haOnline ? 'Verbonden met de broker, maar Home Assistant is offline.' : 'Verbonden met Home Assistant.' + (m.demandKnown ? ' CV-vraag: ' + (m.demand ? 'aan' : 'uit') + '.' : ' Nog geen CV-vraag ontvangen.'); }
+  const wi = $('#wifiinfo'); if (wi) wi.textContent = s.wifi.connected ? 'Verbonden met ' + s.wifi.ssid + '.' : s.wifi.setup ? 'Nog niet verbonden. De sturing zendt het open netwerk "Mazoutketel-setup" uit.' : s.wifi.ap ? 'Wifi weggevallen. De sturing zendt als noodingang het netwerk "Mazoutketel-setup" uit.' : 'Niet verbonden.';
+  const ab = $('#about'); if (ab) { const up = s.uptime, d = Math.floor(up / 86400), hh = Math.floor(up % 86400 / 3600), mm = Math.floor(up % 3600 / 60);
+    ab.innerHTML = `<dt>IP-adres</dt><dd>${s.wifi.ip}</dd><dt>Wifi-signaal</dt><dd>${s.wifi.connected ? s.wifi.rssi + ' dBm' : '–'}</dd><dt>Tijd</dt><dd>${s.time || 'nog niet gelijkgezet'}</dd><dt>In bedrijf sinds</dt><dd>${d ? d + ' d ' : ''}${hh} u ${mm} min</dd><dt>Stookruimte</dt><dd>${deg(t.room, 0)}${t.humidity == null ? '' : ' · ' + num(t.humidity, 0) + ' % vocht'}</dd><dt>Relais</dt><dd>${s.relays.map((r, i) => (i + 1) + ': ' + (r ? 'aan' : 'uit')).join(' · ')}</dd>`; }
+}
+async function poll() {
+  try { st = await api('/api/status'); $('#cover').style.display = 'none'; render(); if ($('#heating').classList.contains('on') && document.activeElement.tagName !== 'INPUT') drawCurve(); }
+  catch (e) { $$('[data-stext]').forEach(x => x.textContent = 'Geen verbinding'); $$('[data-sdot]').forEach(x => x.className = 'dot bad'); }
+}
+
+/* ---------- Systeem ---------- */
+const ROLES = [['', '— niet gebruikt —'], ['boiler', 'Ketel'], ['dhw', 'Buffervat'], ['flow', 'Aanvoer CV'], ['return', 'Retour CV']];
+async function loadSensors() {
+  const box = $('#sensors'); box.innerHTML = '<div class="empty">Zoeken…</div>';
+  try { const r = await api('/api/sensors');
+    if (!r.sensors.length) { box.innerHTML = '<div class="empty">Geen sensoren gevonden. Controleer de bedrading en de pull-upweerstand.</div>'; return; }
+    box.textContent = ''; box.append(h('ul', { class: 'nets' }, r.sensors.map(s => { const sel = h('select', { 'aria-label': 'Plaats van sensor ' + s.address, onchange: e => e.target.value && api('/api/sensors/assign', { role: e.target.value, index: s.index }).then(() => { toast('Sensor toegewezen'); loadSensors(); }).catch(x => toast(x.message)) }, ROLES.map(([v, l]) => h('option', { value: v, disabled: v === '' && s.role != null }, l))); sel.value = s.role || ''; return h('li', {}, h('span', { class: 's' }, h('code', {}, s.address)), h('small', {}, deg(s.temp)), sel); })));
+  } catch (e) { box.innerHTML = '<div class="empty">Sensoren ophalen mislukt.</div>'; }
+}
+async function scanWifi() {
+  const ul = $('#nets'), btn = $('#scanBtn'); btn.disabled = true; btn.textContent = 'Zoeken…';
+  try { const r = await api('/api/wifi/scan'); ul.hidden = false; ul.textContent = '';
+    if (!r.networks.length) ul.append(h('li', {}, h('span', { class: 's' }, 'Geen netwerken gevonden.')));
+    r.networks.sort((a, b) => b.rssi - a.rssi).forEach(n => ul.append(h('li', { class: 'pick', onclick: e => { $$('#nets li').forEach(x => x.classList.remove('on')); e.currentTarget.classList.add('on'); $('#wssid').value = n.ssid; $('#wpass').focus(); } }, h('span', { html: bars(n.rssi) }), h('span', { class: 's' }, n.ssid), h('small', {}, n.secure ? 'beveiligd' : 'open'))));
+  } catch (e) { toast('Zoeken mislukt'); }
+  btn.disabled = false; btn.textContent = 'Netwerken zoeken';
+}
+function cover(title, text) { $('#coverT').textContent = title; $('#coverP').textContent = text; $('#cover').style.display = 'flex'; }
+async function saveWifi() { const ssid = $('#wssid').value.trim(); if (!ssid) return toast('Kies of typ eerst een netwerk');
+  try { await api('/api/wifi', { ssid, password: $('#wpass').value }); cover('Verbinden met ' + ssid + '…', 'De sturing herstart. Krijgt ze een ander adres, open dan http://mazoutketel.local.'); } catch (e) { toast(e.message); } }
+async function restart() { if (!confirm('De sturing herstarten? De relais vallen even af.')) return; try { await api('/api/restart', {}); cover('Herstarten…', 'De sturing start opnieuw op. Deze pagina komt vanzelf terug.'); } catch (e) { toast(e.message); } }
+async function uploadFw() { const f = $('#fw').files[0]; if (!f) return toast('Kies eerst een bestand'); if (!confirm('Firmware bijwerken met ' + f.name + '? Tijdens het bijwerken staan alle relais uit.')) return;
+  const fd = new FormData(); fd.append('firmware', f); cover('Bijwerken…', 'Sluit deze pagina niet. Daarna herstart de sturing vanzelf.');
+  try { const r = await fetch('/api/update', { method: 'POST', body: fd }); if (!r.ok) throw 0; } catch (e) { $('#cover').style.display = 'none'; toast('Bijwerken mislukt'); } }
+
+/* ---------- Start ---------- */
+$('#nav').onclick = e => { const b = e.target.closest('button'); if (!b) return;
+  $$('#nav button').forEach(x => x.classList.toggle('on', x === b)); $$('main .page').forEach(x => x.classList.toggle('on', x.id === b.dataset.tab)); scrollTo(0, 0);
+  if (b.dataset.tab === 'sys') loadSensors(); if (b.dataset.tab === 'heating') drawCurve(); if (b.dataset.tab === 'tank') drawTankTable(); if (b.dataset.tab === 'start') drawChart(); };
+const simSend = body => api('/api/sim', body).then(() => { poll(); if (body.reset || body.speed) setTimeout(loadHistory, 600); }).catch(e => toast(e.message));
+let simT; for (const [id, key] of [['simOut', 'outdoor'], ['simSp', 'roomSetpoint']]) $('#' + id).oninput = e => { slide(e.target); $('#' + id + 'V').textContent = num(e.target.value); clearTimeout(simT); simT = setTimeout(() => simSend({ [key]: parseFloat(e.target.value) }), 250); };
+$('#simSpeed').onclick = e => { const b = e.target.closest('button'); if (b) simSend({ speed: +b.dataset.v }); };
+$('#simTap').onclick = () => simSend({ tap: true }).then(() => toast('Vijf minuten warm water tappen'));
+$('#simReset').onclick = () => simSend({ reset: true });
+$('#modeBtns').onclick = e => { const b = e.target.closest('button'); if (!b || !cfg) return; cfg.mode = b.dataset.mode; fill(true); queue('mode', b.dataset.mode, 0); };
+(async () => { buildPages(); try { cfg = await api('/api/config'); fill(); } catch (e) { toast('Instellingen laden mislukt'); } await poll(); loadHistory(); setInterval(poll, 2000); setInterval(() => { if (!(st && st.sim && st.sim.active && st.sim.speed > 1)) loadHistory(); }, 60000); setInterval(() => { if (st && st.sim && st.sim.active && st.sim.speed > 1 && $('#start').classList.contains('on')) loadHistory(); }, 5000); })();
+</script>
+</body>
+</html>

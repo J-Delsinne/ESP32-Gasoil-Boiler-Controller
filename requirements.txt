@@ -1,0 +1,12 @@
+# Firmware: build, flash and unit tests
+platformio==6.2.0
+
+# C++ compiler for the unit tests on Windows (see setup.ps1). Not needed on Linux or macOS,
+# where the system g++ or clang++ is used.
+ziglang==0.17.1; sys_platform == "win32"
+
+# 3D models and preview images (hardware/behuizingen/maak_modellen.py)
+manifold3d==3.5.5
+trimesh==5.2.1
+numpy==2.5.5
+pillow==13.0.0
