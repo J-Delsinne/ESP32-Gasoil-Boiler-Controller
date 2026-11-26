@@ -241,9 +241,9 @@ Later updates can be uploaded from the browser, on the System page. Ready-built 
 1. With no Wi-Fi configured, the controller opens an open hotspot called **Mazoutketel-setup**. Connect to it; the setup page opens by itself, otherwise browse to `http://192.168.4.1/setup`.
 2. Pick your network and enter its password. The controller restarts and is then reachable at `http://mazoutketel.local`.
 3. The firmware always starts in **shadow mode**: it measures and logs, but does not drive the relays. Assign the temperature sensors, check the readings, and only then switch shadow mode off.
-4. Set a password for the interface on the System page before you connect the controller to the boiler.
+4. On the System page, set a password for the interface and one for the emergency hotspot before you connect the controller to the boiler.
 
-If the Wi-Fi later disappears for more than a minute, the hotspot comes back as an emergency entrance, this time protected with the default password `mazoutketel`. The control logic keeps running regardless.
+If the Wi-Fi later disappears for more than a minute, the hotspot comes back as an emergency entrance, this time protected with a password. Set your own on the System page; until you do, the default `mazoutketel` applies, and that default is public. The control logic keeps running regardless.
 
 The bench test, the serial console commands and the full pin table are described in [docs/hardware.md](docs/hardware.md) (Dutch).
 

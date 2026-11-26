@@ -87,10 +87,10 @@ Error responses are JSON: `{"ok": false, "error": "…"}`. The message text is D
 | `heating` | Demand `source` and `fallback`, `haTimeout`, room temperatures, `summerTemp`, `pumpReleaseTemp`, `postRun`, `schedule` |
 | `tank` | `sensor`, `shape`, `capacity`, `height`, `sensorOffset`, `lowWarningPct`, `density`, `price`, and `table` with `{cm, l}` points |
 | `hw` | `shadow`, `simulation`, which inputs are wired, `inputsActiveHigh`, and the relay channel per function |
-| `system` | `name`, `hasPassword` |
+| `system` | `name`, `hasPassword`, `hasApPassword` |
 | `mqtt` | `enabled`, `host`, `port`, `user`, `hasPassword` |
 
-Passwords are never returned; `hasPassword` only says whether one is set.
+Passwords are never returned; `hasPassword` and `hasApPassword` only say whether one is set. To change them, post `system.password` (interface, up to 32 characters) or `system.apPassword` (emergency hotspot, 8 to 63 characters; an empty string restores the default).
 
 `POST` accepts the same structure. Send only what you want to change; everything else keeps its value. Every value is clamped to a safe range before it is stored, and the response is the configuration as it now stands.
 
@@ -185,4 +185,5 @@ curl -F "firmware=@firmware.bin" http://mazoutketel.local/api/update
 | `set storing <0\|1>` | Burner fault input wired |
 | `set relais <brander\|cv\|boiler> <1..4>` | Move a function to another relay channel |
 | `set wachtwoord` | Clear the interface password |
+| `set hotspot [password]` | Set the password of the emergency hotspot (8 to 63 characters); without a password, restore the default |
 | `test <1..4>` | Switch a relay on for two seconds (shadow mode only) |

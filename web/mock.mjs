@@ -21,7 +21,7 @@ const cfg = {
   tank: { price: 0.95, table: [{ cm: 45, l: 620 }, { cm: 90, l: 1000 }, { cm: 135, l: 1380 }, { cm: 180, l: 2000 }], sensor: 'ultrasonic', shape: 'table', capacity: 2000, height: 180, sensorOffset: 0, lowWarningPct: 15,
           probeRange: 200, probeOffset: 0, density: 0.84 },
   hw: { simulation: false, shadow: true, thermostatInput: true, autoSwitchInput: false, faultInput: false, burnerRelay: 1, chPumpRelay: 2, dhwPumpRelay: 3 },
-  system: { name: 'Mazoutketel', hasPassword: false },
+  system: { name: 'Mazoutketel', hasPassword: false, hasApPassword: false },
   mqtt: { enabled: true, host: '192.168.1.10', port: 1883, user: 'mqtt', hasPassword: true },
 };
 
@@ -88,6 +88,7 @@ setInterval(record, 60000);
 function merge(target, patch) {
   for (const k in patch) {
     if (k === 'password') { target.hasPassword = patch[k].length > 0; continue; }
+    if (k === 'apPassword') { target.hasApPassword = patch[k].length > 0; continue; }
     if (patch[k] && typeof patch[k] === 'object' && !Array.isArray(patch[k])) merge(target[k] ??= {}, patch[k]);
     else target[k] = patch[k];
   }

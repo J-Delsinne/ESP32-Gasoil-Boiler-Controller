@@ -2,6 +2,12 @@
 
 All notable changes to this project are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- The password of the emergency hotspot can be set on the System page, through the API (`system.apPassword`) and on the serial console (`set hotspot`). Until one is set, the default still applies. The System page shows whether a custom password is in use.
+
 ## [0.9.0] - 2026-11-27
 
 First public version. A pre-release: the firmware runs on the bench and the cabinet is built, but the controller has not yet run a real boiler.

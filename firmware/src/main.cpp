@@ -80,6 +80,7 @@ void applyConfigChange() {
   inThermostat.setActiveHigh(cfg.hw.inputsActiveHigh);
   inAutoSwitch.setActiveHigh(cfg.hw.inputsActiveHigh);
   inBurnerFault.setActiveHigh(cfg.hw.inputsActiveHigh);
+  net.setApPassword(cfg.apPassword);
 
   String mq = String(cfg.mqttEnabled) + "|" + cfg.mqttHost + "|" + cfg.mqttPort + "|" + cfg.mqttUser +
               "|" + cfg.mqttPassword;
@@ -144,7 +145,7 @@ static void printStatus() {
                   net.ip().c_str());
   } else if (net.apActive()) {
     Serial.printf("  netwerk      wifi weg: hotspot '%s' (wachtwoord '%s'), http://%s\n", Net::kApSsid,
-                  Net::kApPassword, net.ip().c_str());
+                  net.apPassword().c_str(), net.ip().c_str());
   } else {
     Serial.println("  netwerk      verbinden...");
   }
@@ -175,6 +176,7 @@ static void printHelp() {
       "  set storing <0|1>          ingang branderstoring aangesloten\n"
       "  set relais <functie> <nr>  functie = brander | cv | boiler, nr = 1..4\n"
       "  set wachtwoord             wachtwoord van de interface wissen\n"
+      "  set hotspot [wachtwoord]   wachtwoord van de nood-hotspot (8 tot 63 tekens; leeg = standaard)\n"
       "  test <nr>                  relais 2 s inschakelen (alleen in schaduwmodus)\n");
 }
 
@@ -274,6 +276,13 @@ static void handleLine(String line) {
       cfg.hw.faultInput = on;
     } else if (!strcmp(a1, "wachtwoord")) {
       cfg.password = "";
+    } else if (!strcmp(a1, "hotspot")) {
+      const size_t n = strlen(a2);
+      if (n != 0 && (n < 8 || n > 63)) {
+        Serial.println("Gebruik: set hotspot <wachtwoord van 8 tot 63 tekens>, of zonder wachtwoord voor de standaardwaarde");
+        return;
+      }
+      cfg.apPassword = a2;
     } else if (!strcmp(a1, "relais")) {
       int nr = atoi(a3);
       uint8_t* target = !strcmp(a2, "brander") ? &cfg.hw.burnerRelay
@@ -501,6 +510,7 @@ void setup() {
   inThermostat.setActiveHigh(cfg.hw.inputsActiveHigh);
   inAutoSwitch.setActiveHigh(cfg.hw.inputsActiveHigh);
   inBurnerFault.setActiveHigh(cfg.hw.inputsActiveHigh);
+  net.setApPassword(cfg.apPassword);
   net.begin();
   webBegin();
   mqttBegin();

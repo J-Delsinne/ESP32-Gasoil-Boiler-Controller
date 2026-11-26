@@ -14,12 +14,25 @@
 //
 // Daarna: valt de wifi langer dan een minuut weg, dan komt dezelfde hotspot
 // terug als noodingang, maar dan met wachtwoord. Anders kan iedereen in de
-// buurt de ketel bedienen telkens de router even uitvalt.
+// buurt de ketel bedienen telkens de router even uitvalt. Dat wachtwoord is
+// instelbaar; zolang er geen eigen wachtwoord is, geldt de standaardwaarde.
 class Net {
  public:
   static constexpr const char* kApSsid = "Mazoutketel-setup";
-  static constexpr const char* kApPassword = "mazoutketel";
+  static constexpr const char* kDefaultApPassword = "mazoutketel";
   static constexpr const char* kHostname = "mazoutketel";
+
+  // Wachtwoord van de nood-hotspot. Leeg of korter dan 8 tekens (de ondergrens van WPA2) = de standaardwaarde.
+  void setApPassword(const String& password) {
+    String next = password.length() >= 8 ? password : String(kDefaultApPassword);
+    if (next == apPass_) return;
+    apPass_ = next;
+    if (ap_ && !setup_) {  // de noodingang staat open: meteen met het nieuwe wachtwoord
+      stopAp();
+      startAp();
+    }
+  }
+  const String& apPassword() const { return apPass_; }
 
   void begin() {
     Preferences p;
@@ -88,7 +101,7 @@ class Net {
       dnsServer_.setErrorReplyCode(DNSReplyCode::NoError);
       dns_ = dnsServer_.start(53, "*", WiFi.softAPIP());  // elk adres leidt naar de instelpagina
     } else {
-      WiFi.softAP(kApSsid, kApPassword);
+      WiFi.softAP(kApSsid, apPass_.c_str());
     }
     ap_ = true;
   }
@@ -105,6 +118,7 @@ class Net {
   DNSServer dnsServer_;
   String ssid_;
   String pass_;
+  String apPass_ = kDefaultApPassword;
   bool proven_ = false;
   bool setup_ = false;
   bool ap_ = false;

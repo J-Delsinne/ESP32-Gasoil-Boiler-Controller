@@ -158,9 +158,9 @@ Latere updates kun je vanuit de browser opladen, op de pagina Systeem. Kant-en-k
 1. Zolang er geen wifi is ingesteld, zendt de sturing het open netwerk **Mazoutketel-setup** uit. Verbind ermee; de instelpagina opent vanzelf, anders ga je naar `http://192.168.4.1/setup`.
 2. Kies je netwerk en vul het wachtwoord in. De sturing herstart en is daarna bereikbaar op `http://mazoutketel.local`.
 3. De firmware start altijd in **schaduwmodus**: ze meet en logt, maar stuurt de relais niet. Wijs de temperatuursensoren toe, kijk de metingen na, en zet pas daarna de schaduwmodus uit.
-4. Stel op de pagina Systeem een wachtwoord in voor je de sturing aan de ketel hangt.
+4. Stel op de pagina Systeem een wachtwoord in voor de interface en een voor de nood-hotspot, voor je de sturing aan de ketel hangt.
 
-Valt de wifi later langer dan een minuut weg, dan komt de hotspot terug als noodingang, dan met het standaardwachtwoord `mazoutketel`. De regeling zelf draait altijd door.
+Valt de wifi later langer dan een minuut weg, dan komt de hotspot terug als noodingang, dan met een wachtwoord. Stel je eigen wachtwoord in op de pagina Systeem; zolang je dat niet doet, geldt de standaardwaarde `mazoutketel`, en die is publiek. De regeling zelf draait altijd door.
 
 De test op tafel, de commando's van de seriële console en de volledige pintabel staan in [docs/hardware.md](docs/hardware.md).
 

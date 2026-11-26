@@ -22,6 +22,7 @@ struct AppConfig {
   HwConfig hw;
   String name = "Mazoutketel";
   String password;                    // leeg = geen wachtwoord op de interface
+  String apPassword;                  // nood-hotspot; leeg = het standaardwachtwoord
   bool mqttEnabled = false;           // koppeling met Home Assistant
   String mqttHost;
   uint16_t mqttPort = 1883;
@@ -154,6 +155,7 @@ inline void configToJson(const AppConfig& c, JsonObject o) {
   JsonObject sy = o["system"].to<JsonObject>();
   sy["name"] = c.name;
   sy["hasPassword"] = c.password.length() > 0;
+  sy["hasApPassword"] = c.apPassword.length() > 0;
 
   JsonObject mq = o["mqtt"].to<JsonObject>();
   mq["enabled"] = c.mqttEnabled;
@@ -257,6 +259,15 @@ inline void configFromJson(AppConfig& c, JsonObjectConst o) {
   if (pw) c.password = String(pw).substring(0, 32);
   const char* storedPw = sy["storedPassword"] | (const char*)nullptr;  // enkel in de opslag
   if (storedPw) c.password = storedPw;
+  // Nood-hotspot: leeg = terug naar de standaard, anders 8 tot 63 tekens (de grenzen van WPA2).
+  // Een wachtwoord buiten die grenzen wordt genegeerd.
+  const char* apPw = sy["apPassword"] | (const char*)nullptr;
+  if (apPw) {
+    const size_t n = strlen(apPw);
+    if (n == 0 || (n >= 8 && n <= 63)) c.apPassword = apPw;
+  }
+  const char* storedApPw = sy["storedApPassword"] | (const char*)nullptr;
+  if (storedApPw) c.apPassword = storedApPw;
 
   JsonObjectConst mq = o["mqtt"];
   c.mqttEnabled = mq["enabled"] | c.mqttEnabled;
@@ -303,6 +314,7 @@ inline void saveConfig(const AppConfig& c) {
   JsonObject o = doc.to<JsonObject>();
   configToJson(c, o);
   o["system"]["storedPassword"] = c.password;
+  o["system"]["storedApPassword"] = c.apPassword;
   o["mqtt"]["storedPassword"] = c.mqttPassword;
   String out;
   serializeJson(doc, out);

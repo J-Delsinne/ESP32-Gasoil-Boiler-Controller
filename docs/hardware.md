@@ -35,7 +35,7 @@ Flashen en console openen: `.\flash.ps1` in de projectmap. De firmware start alt
 - **Eerste setup:** zolang er geen werkende wifi is ingesteld, zendt de ESP het open netwerk `Mazoutketel-setup` uit (zonder wachtwoord). Verbind ermee; de instelpagina opent vanzelf (captive portal). Gebeurt dat niet, open dan `http://192.168.4.1/setup`. Kies je netwerk, vul het wachtwoord in en de sturing herstart.
 - Lukt de verbinding, dan verdwijnt de hotspot en is de interface bereikbaar op `http://mazoutketel.local` of het IP-adres dat `status` toont. Lukt ze niet (fout wachtwoord), dan komt de open hotspot terug.
 - Wifi instellen kan ook in de console met `wifi <naam> <wachtwoord>`.
-- **Daarna:** valt de wifi langer dan een minuut weg, dan komt de hotspot terug als noodingang, maar met wachtwoord `mazoutketel`. De regeling zelf draait altijd door.
+- **Daarna:** valt de wifi langer dan een minuut weg, dan komt de hotspot terug als noodingang, maar met een wachtwoord. Dat stel je in op de pagina Systeem of met `set hotspot <wachtwoord>` in de console; zolang je niets instelt, geldt de standaardwaarde `mazoutketel`. De regeling zelf draait altijd door.
 - Alles uit de console (sensoren toewijzen, relais testen, schaduwmodus) kan ook in de interface onder Systeem.
 - De interface bekijken zonder ESP32: `node web/mock.mjs` en open `http://localhost:8099`.
 

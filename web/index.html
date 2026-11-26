@@ -469,7 +469,8 @@ pgSys: [
   { group: 'Onderhoud' },
   { title: 'Interface', fields: [
     { k: 'system.name', l: 'Naam', t: 'text', max: 32 },
-    { k: 'system.password', l: 'Nieuw wachtwoord', t: 'pass', max: 32, hint: 'Leeg laten om niets te wijzigen. Aanmelden gebeurt met gebruikersnaam "admin".' }] },
+    { k: 'system.password', l: 'Nieuw wachtwoord', t: 'pass', max: 32, hint: 'Leeg laten om niets te wijzigen. Aanmelden gebeurt met gebruikersnaam "admin".' },
+    { k: 'system.apPassword', l: 'Wachtwoord van de nood-hotspot', t: 'pass', min: 8, max: 63, hint: 'Valt de wifi weg, dan zendt de sturing het netwerk "Mazoutketel-setup" uit met dit wachtwoord. Minstens 8 tekens. Leeg laten om niets te wijzigen.' }] },
   { title: 'Over dit toestel', custom: 'about' },
   { title: 'Firmware', intro: 'Kies het bestand firmware.bin. Tijdens het bijwerken staan alle relais uit; daarna herstart de sturing.', custom: 'firmware' }]
 };
@@ -487,7 +488,7 @@ function field(f) {
   if (f.t === 'sel') return h('div', { class: 'fld' }, lab, h('select', { class: 'inp', 'data-k': f.k, 'aria-label': f.l, onchange: e => { const v = f.int ? parseInt(e.target.value) : e.target.value; setp(cfg, f.k, v); queue(f.k, v, 0); applyCurveType(); } }, f.opts.map(([v, l]) => h('option', { value: v }, l))));
   if (f.t === 'time') return h('div', { class: 'fld' }, h('div', { class: 'fh' }, lab, h('input', { type: 'time', class: 'inp', 'data-k': f.k, 'data-time': 1, 'aria-label': f.l, onchange: e => queue(f.k, mins(e.target.value), 0) })));
   if (f.t === 'text') return h('div', { class: 'fld' }, lab, h('input', { type: 'text', class: 'inp', maxlength: f.max, 'data-k': f.k, 'aria-label': f.l, autocapitalize: 'none', onchange: e => queue(f.k, e.target.value.trim(), 0) }));
-  if (f.t === 'pass') return h('div', { class: 'fld' }, lab, h('input', { type: 'password', class: 'inp', maxlength: f.max, autocomplete: 'new-password', 'data-k': f.k, 'data-pass': 1, 'aria-label': f.l, onchange: e => { if (e.target.value) { queue(f.k, e.target.value, 0); e.target.value = ''; toast('Wachtwoord bewaard'); } } }));
+  if (f.t === 'pass') return h('div', { class: 'fld' }, lab, h('input', { type: 'password', class: 'inp', maxlength: f.max, autocomplete: 'new-password', 'data-k': f.k, 'data-pass': 1, 'aria-label': f.l, onchange: e => { const v = e.target.value; if (!v) return; if (f.min && v.length < f.min) return toast('Minstens ' + f.min + ' tekens'); queue(f.k, v, 0); e.target.value = ''; toast('Wachtwoord bewaard'); } }));
   const val = h('input', { type: 'number', class: 'val', step: f.step, min: f.min, max: f.max, 'data-k': f.k, 'aria-label': f.l, inputmode: 'decimal' });
   const rng = f.noslider ? null : h('input', { type: 'range', min: f.min, max: f.max, step: f.step, 'data-r': f.k, 'aria-label': f.l });
   const live = () => { if (f.k.startsWith('curve.') || f.k === 'heating.summerTemp') drawCurve(); };
@@ -749,7 +750,7 @@ function render() {
   const mi = $('#mqttinfo'); if (mi) { mi.className = 'res ' + (m.haOnline ? 'ok' : m.enabled ? 'bad' : ''); mi.textContent = !m.enabled ? 'Uitgeschakeld.' : !m.connected ? 'Geen verbinding met de broker. Elke 30 seconden wordt opnieuw geprobeerd.' : !m.haOnline ? 'Verbonden met de broker, maar Home Assistant is offline.' : 'Verbonden met Home Assistant.' + (m.demandKnown ? ' CV-vraag: ' + (m.demand ? 'aan' : 'uit') + '.' : ' Nog geen CV-vraag ontvangen.'); }
   const wi = $('#wifiinfo'); if (wi) wi.textContent = s.wifi.connected ? 'Verbonden met ' + s.wifi.ssid + '.' : s.wifi.setup ? 'Nog niet verbonden. De sturing zendt het open netwerk "Mazoutketel-setup" uit.' : s.wifi.ap ? 'Wifi weggevallen. De sturing zendt als noodingang het netwerk "Mazoutketel-setup" uit.' : 'Niet verbonden.';
   const ab = $('#about'); if (ab) { const up = s.uptime, d = Math.floor(up / 86400), hh = Math.floor(up % 86400 / 3600), mm = Math.floor(up % 3600 / 60);
-    ab.innerHTML = `<dt>IP-adres</dt><dd>${s.wifi.ip}</dd><dt>Wifi-signaal</dt><dd>${s.wifi.connected ? s.wifi.rssi + ' dBm' : '–'}</dd><dt>Tijd</dt><dd>${s.time || 'nog niet gelijkgezet'}</dd><dt>In bedrijf sinds</dt><dd>${d ? d + ' d ' : ''}${hh} u ${mm} min</dd><dt>Stookruimte</dt><dd>${deg(t.room, 0)}${t.humidity == null ? '' : ' · ' + num(t.humidity, 0) + ' % vocht'}</dd><dt>Relais</dt><dd>${s.relays.map((r, i) => (i + 1) + ': ' + (r ? 'aan' : 'uit')).join(' · ')}</dd>`; }
+    ab.innerHTML = `<dt>IP-adres</dt><dd>${s.wifi.ip}</dd><dt>Wifi-signaal</dt><dd>${s.wifi.connected ? s.wifi.rssi + ' dBm' : '–'}</dd><dt>Tijd</dt><dd>${s.time || 'nog niet gelijkgezet'}</dd><dt>In bedrijf sinds</dt><dd>${d ? d + ' d ' : ''}${hh} u ${mm} min</dd><dt>Stookruimte</dt><dd>${deg(t.room, 0)}${t.humidity == null ? '' : ' · ' + num(t.humidity, 0) + ' % vocht'}</dd><dt>Relais</dt><dd>${s.relays.map((r, i) => (i + 1) + ': ' + (r ? 'aan' : 'uit')).join(' · ')}</dd><dt>Nood-hotspot</dt><dd>${cfg && cfg.system && cfg.system.hasApPassword ? 'eigen wachtwoord' : 'standaardwachtwoord'}</dd>`; }
 }
 async function poll() {
   try { st = await api('/api/status'); $('#cover').style.display = 'none'; render(); if ($('#heating').classList.contains('on') && document.activeElement.tagName !== 'INPUT') drawCurve(); }
