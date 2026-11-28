@@ -6,7 +6,23 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ### Added
 
+- The interface explains what the controller is doing and why. A small countdown next to the state shows the remaining pump overrun, the burner's minimum run time or its rest time. A new "Verwarming" line shows where the heating demand comes from (Home Assistant, the room thermostat, or the reserve source when the chosen one is silent) and what blocks it (mode, summer mode, hot-water priority, pump waiting for the boiler). The hot-water line shows which setpoint applies and why.
+- The same explanation in Home Assistant as three text sensors (Uitleg, Verwarming, Warm water status), in `/api/status` under `why`, and in the `status` output of the serial console.
 - The password of the emergency hotspot can be set on the System page, through the API (`system.apPassword`) and on the serial console (`set hotspot`). Until one is set, the default still applies. The System page shows whether a custom password is in use.
+- Factory settings. "Regeling terugzetten" on the System page puts the heating curve, the burner, hot water and the schedules back to a preset and keeps the installation settings (tank, demand source, relays, inputs, passwords, network). "Alles wissen" erases the whole controller, Wi-Fi included, and restarts it as a new device. Also available as `POST /api/reset` and as `fabrieksreset regeling` / `fabrieksreset alles` on the serial console.
+
+- Sensor monitoring. A reading only reaches the control if it fits the previous one; a sensor that keeps jumping is declared unreliable until it has been calm for five minutes. For the boiler sensor that blocks the burner. New faults: `boilerUnstable`, `dhwUnstable`, `outdoorUnstable`, `flowUnstable`.
+- Heat-rise check. If the burner runs four minutes without a pump and the boiler reading does not rise 2 K, the burner is locked (fault `noHeatRise`) until the fault is cleared: button "Storing wissen", `POST /api/fault-reset` or `storing wissen` on the console.
+- Comparison with the flow sensor. If the boiler sensor reads 25 K or more below the flow, the burner is blocked at once (fault `boilerMismatch`) and locked after a minute. This catches a sensor that is calm but wrong.
+- The flow sensor is a second limit on the boiler temperature: at the maximum boiler temperature the burner stops, at the overheat temperature the overheat handling starts, also without a usable boiler sensor.
+
+### Fixed
+
+- A failing boiler sensor could fire the burner. On the first installation the sensor started returning valid messages with random temperatures between -53 and +111 °C. The controller followed them: frost protection started in mode Off and the burner ran without a pump. The sensor monitoring above rejects such readings; the recorded values are now a test case.
+
+### Changed
+
+- A new controller now starts from the factory preset, meant for a classic oil boiler with radiators in a moderately insulated house: non-linear curve (about 75 °C at -10 °C outside), boiler never asked below 60 °C, hysteresis 8 K, at least 4 minutes on and 6 minutes off, heating pump released from 50 °C, hot water without priority. Settings that are already stored do not change.
 
 ## [0.9.0] - 2026-11-27
 

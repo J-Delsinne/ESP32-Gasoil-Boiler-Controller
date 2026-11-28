@@ -68,6 +68,10 @@ const Entity kEntities[] = {
     {Sensor, "verbruik_maand", "Verbruik deze maand", "litersMonth", "L", "volume", "total_increasing", false},
     {Sensor, "kost_maand", "Kost deze maand", "costMonth", "EUR", "monetary", "total", false},
     {Sensor, "tank_waarde", "Waarde tankinhoud", "tankValue", "EUR", "monetary", nullptr, false},
+    // Uitleg in gewone taal: wat de sturing doet en waar de warmtevraag vandaan komt.
+    {Sensor, "uitleg", "Uitleg", "why", nullptr, nullptr, nullptr, false},
+    {Sensor, "verwarming_status", "Verwarming", "chWhy", nullptr, nullptr, nullptr, false},
+    {Sensor, "warm_water_status", "Warm water status", "dhwWhy", nullptr, nullptr, nullptr, false},
 };
 const int kEntityCount = sizeof(kEntities) / sizeof(kEntities[0]);
 
@@ -167,15 +171,22 @@ void publishDiscovery(int i) {
 }
 
 String faultText(uint16_t f) {
-  if (!f) return "Geen";
+  const uint8_t u = live.unstable;
+  if (!f && !u) return "Geen";
   String s;
   auto add = [&s](const char* t) {
     if (s.length()) s += ", ";
     s += t;
   };
+  if (f & FaultNoHeatRise) add("ketel warmt niet op, brander vergrendeld");
+  if (f & FaultBoilerMismatch) add("ketelsensor klopt niet met de aanvoer, brander geblokkeerd");
+  if (f & FaultBoilerUnstable) add("ketelsensor onbetrouwbaar, brander geblokkeerd");
   if (f & FaultBoilerSensor) add("ketelsensor");
-  if (f & FaultDhwSensor) add("sensor buffervat");
-  if (f & FaultOutdoorSensor) add("buitensensor");
+  if (u & UnstableDhw) add("sensor buffervat onbetrouwbaar");
+  else if (f & FaultDhwSensor) add("sensor buffervat");
+  if (u & UnstableOutdoor) add("buitensensor onbetrouwbaar");
+  else if (f & FaultOutdoorSensor) add("buitensensor");
+  if (u & UnstableFlow) add("aanvoersensor onbetrouwbaar");
   if (f & FaultBurnerLockout) add("branderstoring");
   if (f & FaultOverheat) add("oververhitting");
   if (f & FaultDemandFallback) add("CV-vraag op reservebron");
@@ -221,7 +232,7 @@ void publishState() {
   d["curveType"] = kCurveLabel[(uint8_t)cfg.settings.curve.type];
   d["state"] = sim.active ? String("Simulatie: ") + kStateLabel[(uint8_t)lastOut.state] : String(kStateLabel[(uint8_t)lastOut.state]);
   d["faults"] = faultText(lastOut.faults);
-  d["fault"] = lastOut.faults != 0;
+  d["fault"] = lastOut.faults != 0 || live.unstable != 0;
   d["rssi"] = WiFi.RSSI();
   d["burner"] = lastOut.burner;
   d["chPump"] = lastOut.chPump;
@@ -232,6 +243,9 @@ void publishState() {
   d["dhwSetpoint"] = cfg.settings.dhw.setpoint;
   d["curveShift"] = cfg.settings.curve.shift;
   d["demand"] = demand;
+  d["why"] = explainActivity();
+  d["chWhy"] = explainChDemand();
+  d["dhwWhy"] = explainDhwDemand();
 
   String payload;
   serializeJson(d, payload);
@@ -309,7 +323,7 @@ void mqttBegin() {
   char id[24];
   snprintf(id, sizeof(id), "mazoutketel_%02x%02x%02x", mac[3], mac[4], mac[5]);
   nodeId = id;
-  mqtt.setBufferSize(1280);
+  mqtt.setBufferSize(1792);  // de toestand is één JSON-bericht van ruim 1 kB
   mqtt.setSocketTimeout(2);
   mqtt.setKeepAlive(30);
   mqtt.setCallback(onMessage);
@@ -354,9 +368,13 @@ void mqttLoop() {
     return;
   }
 
+  // Alles wat meteen in Home Assistant zichtbaar moet zijn; de rest volgt om de 10 seconden.
   uint32_t signature = (uint32_t)lastOut.state | (lastOut.burner << 4) | (lastOut.chPump << 5) |
                        (lastOut.dhwPump << 6) | ((uint32_t)lastOut.faults << 8) |
-                       ((uint32_t)cfg.settings.mode << 20) | ((uint32_t)demand << 23);
+                       ((uint32_t)cfg.settings.mode << 20) | ((uint32_t)demand << 23) |
+                       ((uint32_t)lastOut.chRequest << 24) | ((uint32_t)lastOut.chBlock << 25) |
+                       ((uint32_t)lastOut.demandSource << 28);
+  signature ^= (uint32_t)live.unstable * 0x9E3779B1u;  // ook een sensor die begint te springen meteen melden
   if (forceState || signature != lastSignature || now - lastState >= 10000) {
     forceState = false;
     lastSignature = signature;

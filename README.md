@@ -46,7 +46,7 @@ The original installation is a classic one: an on/off oil boiler, a heating circ
 
 - Weather-compensated boiler temperature with three curve types: a manual two-point line, a linear formula and a non-linear formula with a radiator exponent. The interface draws the curve live.
 - Outdoor cut-off temperature ("summer mode") with hysteresis; hot water keeps working.
-- Minimum boiler temperature (55 °C by default) against condensation, and a software maximum.
+- Minimum boiler temperature (60 °C by default) against condensation, and a software maximum.
 - Burner hysteresis with minimum on and off times against short cycling.
 - Heating pump released only above a minimum boiler temperature, with pump overrun to use residual heat.
 - The mixing valve stays manual: the curve controls the boiler temperature, not a valve.
@@ -71,18 +71,20 @@ The original installation is a classic one: an on/off oil boiler, a heating circ
 **Operation**
 
 - Built-in web interface, also usable on a phone. No cloud, no app.
-- Home Assistant integration through MQTT discovery: 36 entities.
+- The interface says what the controller is doing and why: where the heating demand comes from, what blocks it, and a countdown for the pump overrun and the burner timers.
+- Home Assistant integration through MQTT discovery: 39 entities.
 - Shadow mode: the controller measures and shows what it would do, while the old thermostats still run the boiler.
 - Simulation mode: a thermal model of the installation replaces the sensors, so you can try settings at 60 times real speed.
 - Firmware updates over Wi-Fi from the browser.
 - First-time setup through an open hotspot with a captive portal.
+- Factory settings for a classic oil boiler with radiators in a moderately insulated house; one button puts the control settings back, another wipes the controller completely.
 - Frost protection, pump anti-seize run, watchdog.
 
 ## Project status
 
 | Part | Status |
 |---|---|
-| Control logic | 45 unit tests pass on the PC, including simulated heating cycles against a thermal model |
+| Control logic | 75 unit tests pass on the PC, including simulated heating cycles against a thermal model |
 | Firmware on ESP32-WROOM-32 | Runs on the bench: boot, Wi-Fi setup portal, web interface, settings, over-the-air update, DHT11 |
 | Firmware on ESP32-C6 | Builds and runs; used as a test board only |
 | Simulation mode | Verified on hardware |
@@ -296,6 +298,7 @@ setup.ps1 test.ps1 flash.ps1 maak-modellen.ps1   helper scripts for Windows
 - **A way back.** The changeover switch returns the installation to its original thermostats, even with the controller removed.
 - **Local control.** Nothing depends on Wi-Fi, MQTT or Home Assistant.
 - **Sensor faults stop the burner.** Without a valid boiler temperature the burner is blocked and a fault is shown.
+- **A sensor is not believed blindly.** A reading only counts if it fits the previous one; a sensor whose value jumps is declared unreliable, and for the boiler sensor that means burner off. A boiler sensor that reads far below the flow sensor blocks the burner too. If the burner runs for four minutes without a pump and the boiler does not get warmer, the burner is locked until someone has checked and cleared the fault. The flow sensor acts as a second limit on the boiler temperature.
 - **Software limits on top**, not instead: maximum boiler temperature, overheat handling that runs both pumps, hot-water charge time-out.
 - **Shadow mode by default** on a fresh installation.
 

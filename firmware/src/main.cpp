@@ -6,9 +6,11 @@
 #include <Preferences.h>
 #include <esp_task_wdt.h>
 #include <esp_timer.h>
+#include <nvs_flash.h>
 
 #include "App.h"
 #include "Pins.h"
+#include "SensorGuard.h"
 #include "hal/Inputs.h"
 
 using namespace control;
@@ -32,6 +34,15 @@ static DHTesp dht;
 static OptoInput inThermostat(PIN_IN_THERMOSTAT);
 static OptoInput inAutoSwitch(PIN_IN_AUTO_SWITCH);
 static OptoInput inBurnerFault(PIN_IN_BURNER_FAULT);
+// Bewaking per sensor: alleen metingen die bij de vorige passen gaan naar de regeling.
+static SensorGuard guardBoiler, guardDhw, guardOutdoor, guardFlow;
+// Een sensor op een leiding verandert veel sneller dan een sensor in de ketel of het vat.
+static GuardSettings pipeGuard() {
+  GuardSettings g;
+  g.maxStep = 10.0f;
+  g.maxRate = 3.0f;
+  return g;
+}
 static HwConfig appliedHw;
 static String appliedMqtt;
 static Seconds haLastSeen = 0;   // laatste moment waarop Home Assistant bereikbaar was
@@ -90,6 +101,26 @@ void applyConfigChange() {
   }
 }
 
+// Volledige fabrieksreset: wist het hele instellingengeheugen (instellingen, wifi, wachtwoorden,
+// toewijzing van de sensoren, tellers) en herstart. Daarna start de sturing zoals een nieuw toestel:
+// in schaduwmodus, met de open hotspot voor de eerste instelling.
+void factoryReset() {
+  relays.allOff();
+  Serial.println("Fabrieksreset: alles wordt gewist, daarna herstart de sturing.");
+  Serial.flush();
+  nvs_flash_deinit();
+  nvs_flash_erase();
+  delay(200);
+  ESP.restart();
+}
+
+// Een vergrendelde storing wissen, nadat de oorzaak is nagekeken.
+void resetFaults() {
+  controller.resetFaults();
+  sim.controller.resetFaults();
+  Serial.println("Storing gewist.");
+}
+
 static const char* stateName(State s) {
   switch (s) {
     case State::Off: return "UIT";
@@ -122,6 +153,9 @@ static void printStatus() {
   if (!isnan(roomHumidity)) Serial.printf("  vocht        %.0f %%\n", roomHumidity);
   if (isnan(lastOut.boilerTarget)) Serial.println("  keteldoel    geen vraag");
   else Serial.printf("  keteldoel    %.1f C\n", lastOut.boilerTarget);
+  Serial.printf("  uitleg       %s\n", explainActivity().c_str());
+  Serial.printf("  verwarming   %s\n", explainChDemand().c_str());
+  Serial.printf("  warm water   %s\n", explainDhwDemand().c_str());
   Serial.printf("  gevraagd     brander %d, CV-pomp %d, boilerpomp %d\n", lastOut.burner,
                 lastOut.chPump, lastOut.dhwPump);
   Serial.printf("  relais       1:%d 2:%d 3:%d 4:%d\n", relays.get(0), relays.get(1), relays.get(2),
@@ -149,8 +183,14 @@ static void printStatus() {
   } else {
     Serial.println("  netwerk      verbinden...");
   }
-  if (lastOut.faults) {
+  if (lastOut.faults || live.unstable) {
     Serial.print("  storingen   ");
+    if (lastOut.faults & FaultNoHeatRise) Serial.print(" ketel-warmt-niet-op(vergrendeld: 'storing wissen')");
+    if (lastOut.faults & FaultBoilerMismatch) Serial.print(" ketelsensor-veel-kouder-dan-aanvoer('storing wissen' na nakijken)");
+    if (lastOut.faults & FaultBoilerUnstable) Serial.print(" ketelsensor-springt");
+    if (live.unstable & UnstableDhw) Serial.print(" vatsensor-springt");
+    if (live.unstable & UnstableOutdoor) Serial.print(" buitensensor-springt");
+    if (live.unstable & UnstableFlow) Serial.print(" aanvoersensor-springt");
     if (lastOut.faults & FaultBoilerSensor) Serial.print(" ketelsensor");
     if (lastOut.faults & FaultDhwSensor) Serial.print(" vatsensor");
     if (lastOut.faults & FaultOutdoorSensor) Serial.print(" buitensensor");
@@ -177,7 +217,10 @@ static void printHelp() {
       "  set relais <functie> <nr>  functie = brander | cv | boiler, nr = 1..4\n"
       "  set wachtwoord             wachtwoord van de interface wissen\n"
       "  set hotspot [wachtwoord]   wachtwoord van de nood-hotspot (8 tot 63 tekens; leeg = standaard)\n"
-      "  test <nr>                  relais 2 s inschakelen (alleen in schaduwmodus)\n");
+      "  test <nr>                  relais 2 s inschakelen (alleen in schaduwmodus)\n"
+      "  storing wissen             een vergrendelde storing wissen, na het nakijken van de oorzaak\n"
+      "  fabrieksreset regeling     stooklijn, brander en warm water terug naar de fabriekswaarden\n"
+      "  fabrieksreset alles        alles wissen, ook wifi, wachtwoorden en tellers, en herstarten\n");
 }
 
 static void handleScan() {
@@ -300,6 +343,19 @@ static void handleLine(String line) {
     }
     applyConfigChange();
     Serial.println("Bewaard.");
+  } else if (!strcmp(cmd, "fabrieksreset")) {
+    if (!strcmp(a1, "regeling")) {
+      resetRegulation(cfg);
+      applyConfigChange();
+      Serial.println("De regeling staat terug op de fabriekswaarden.");
+    } else if (!strcmp(a1, "alles")) {
+      factoryReset();
+    } else {
+      Serial.println("Gebruik: fabrieksreset regeling  of  fabrieksreset alles");
+    }
+  } else if (!strcmp(cmd, "storing")) {
+    if (!strcmp(a1, "wissen")) resetFaults();
+    else Serial.println("Gebruik: storing wissen");
   } else if (!strcmp(cmd, "test")) {
     int nr = atoi(a1);
     if (!cfg.hw.shadow) {
@@ -426,6 +482,7 @@ static void simTick() {
   live.boiler = sim.plant.boiler;
   live.dhw = sim.plant.dhw;
   live.outdoor = sim.plant.outdoor;
+  live.unstable = 0;
   live.flow = sim.plant.flowTemp(out);
   live.ret = sim.plant.returnTemp(out);
   live.tankDistance = cfg.settings.tank.heightCm - sim.tankLevelCm + cfg.settings.tank.sensorOffsetCm;
@@ -450,11 +507,18 @@ static void tick() {
   live.outdoor = temps.outdoor();
   live.tankDistance = tank.distanceCm();
 
+  // De regeling krijgt alleen metingen die bij de vorige passen (SensorGuard.h). Een sensor die
+  // springt, telt als defect: voor de ketelsensor betekent dat brander uit.
   Inputs in;
   in.now = uptimeSeconds();
-  in.boilerTemp = live.boiler;
-  in.dhwTemp = live.dhw;
-  in.outdoorTemp = live.outdoor;
+  in.boilerTemp = guardBoiler.update(in.now, live.boiler);
+  in.boilerUnstable = guardBoiler.unstable();
+  in.dhwTemp = guardDhw.update(in.now, live.dhw);
+  in.outdoorTemp = guardOutdoor.update(in.now, live.outdoor);
+  in.flowTemp = guardFlow.update(in.now, live.flow, pipeGuard());
+  live.unstable = (guardBoiler.unstable() ? UnstableBoiler : 0) | (guardDhw.unstable() ? UnstableDhw : 0) |
+                  (guardOutdoor.unstable() ? UnstableOutdoor : 0) | (guardFlow.unstable() ? UnstableFlow : 0);
+  in.outputsLive = !cfg.hw.shadow;
   in.autoSwitch = cfg.hw.autoSwitchInput ? inAutoSwitch.active() : true;
   in.burnerLockout = cfg.hw.faultInput && inBurnerFault.active();
   in.demand.thermostatContact = cfg.hw.thermostatInput && inThermostat.active();

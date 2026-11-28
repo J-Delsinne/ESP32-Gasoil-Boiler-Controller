@@ -55,6 +55,14 @@
   .srow div { min-width: 0; }
   .srow b { display: block; font-size: 13.5px; font-weight: 620; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .srow small { display: block; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .srow small.wrap { white-space: normal; line-height: 1.35; }
+  /* Aftelklokje naast de toestand: nadraai, minimale brandtijd of rusttijd van de brander. */
+  .cd { display: inline-flex; align-items: center; gap: 4px; margin-left: 7px; padding: 1px 7px 1px 5px; border-radius: 99px; background: var(--raised); border: 1px solid var(--line); color: var(--muted); font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums; vertical-align: 1px; }
+  .cd[hidden] { display: none; }
+  .cd svg { width: 11px; height: 11px; flex: none; }
+  .why { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 10px 0 0; padding-top: 10px; border-top: 1px solid var(--line); font-size: 13px; }
+  .why dt { color: var(--faint); white-space: nowrap; }
+  .why dd { margin: 0; color: var(--muted); min-width: 0; }
   .saved { font-size: 12.5px; color: var(--faint); min-width: 74px; text-align: right; transition: opacity .3s; }
 
   nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: grid; grid-template-columns: repeat(5, 1fr); background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(14px); border-top: 1px solid var(--line); padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); }
@@ -234,7 +242,7 @@
     <header class="top">
       <div class="brand"><span class="mark"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.500c-3.900 0-6.500-2.700-6.500-6.200 0-3.700 2.800-5.200 3.700-8.700 2.200 1.500 2.500 3.400 2.500 4.700 1.200-1.200 1.500-3.200 1.200-4.900 3.400 2.500 5.600 5.500 5.600 8.900 0 3.500-2.600 6.200-6.500 6.200z"/></svg></span><h1 id="title">Mazoutketel</h1></div>
       <span class="saved" data-saved></span>
-      <span class="chip"><i class="dot" data-sdot></i><span data-stext>Laden…</span></span>
+      <span class="chip"><i class="dot" data-sdot></i><span data-stext>Laden…</span><span class="cd" data-scd hidden></span></span>
     </header>
     <nav id="nav">
       <button data-tab="start" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.500 12 5l8 6.500V19a1 1 0 0 1-1 1h-4.500v-5.500h-5V20H5a1 1 0 0 1-1-1z"/></svg>Overzicht</button>
@@ -245,8 +253,9 @@
     </nav>
     <div class="sidefoot">
       <div class="stat">
-        <div class="srow"><span class="ic"><i class="dot" data-sdot></i></span><div><b data-stext>Laden…</b><small id="sBoilerS">&nbsp;</small></div></div>
-        <div class="srow"><span class="ic"><i class="dot" id="sDhwDot"></i></span><div><b>Warm water</b><small id="sDhwS">&nbsp;</small></div></div>
+        <div class="srow"><span class="ic"><i class="dot" data-sdot></i></span><div><b><span data-stext>Laden…</span><span class="cd" data-scd hidden></span></b><small class="wrap" id="sBoilerS">&nbsp;</small></div></div>
+        <div class="srow"><span class="ic"><i class="dot" id="sChDot"></i></span><div><b>Verwarming</b><small class="wrap" id="sChS">&nbsp;</small></div></div>
+        <div class="srow"><span class="ic"><i class="dot" id="sDhwDot"></i></span><div><b>Warm water</b><small class="wrap" id="sDhwS">&nbsp;</small></div></div>
         <div class="srow"><span class="ic"><i class="dot" id="sTankDot"></i></span><div><b>Mazouttank</b><small id="sTankS">&nbsp;</small></div></div>
         <div class="srow"><span class="ic" id="sWifiIc"></span><div><b>Wifi</b><small id="sWifi">&nbsp;</small></div></div>
         <div class="srow" id="sHaRow" hidden><span class="ic"><i class="dot" id="sHaDot"></i></span><div><b>Home Assistant</b><small id="sHa">&nbsp;</small></div></div>
@@ -308,6 +317,7 @@
               </svg>
             </div>
             <div class="livecap"><span id="liveText"></span><span id="liveClock"></span></div>
+            <dl class="why"><dt>Verwarming</dt><dd id="whyCh">–</dd><dt>Warm water</dt><dd id="whyDhw">–</dd></dl>
           </div>
         </div>
 
@@ -472,7 +482,8 @@ pgSys: [
     { k: 'system.password', l: 'Nieuw wachtwoord', t: 'pass', max: 32, hint: 'Leeg laten om niets te wijzigen. Aanmelden gebeurt met gebruikersnaam "admin".' },
     { k: 'system.apPassword', l: 'Wachtwoord van de nood-hotspot', t: 'pass', min: 8, max: 63, hint: 'Valt de wifi weg, dan zendt de sturing het netwerk "Mazoutketel-setup" uit met dit wachtwoord. Minstens 8 tekens. Leeg laten om niets te wijzigen.' }] },
   { title: 'Over dit toestel', custom: 'about' },
-  { title: 'Firmware', intro: 'Kies het bestand firmware.bin. Tijdens het bijwerken staan alle relais uit; daarna herstart de sturing.', custom: 'firmware' }]
+  { title: 'Firmware', intro: 'Kies het bestand firmware.bin. Tijdens het bijwerken staan alle relais uit; daarna herstart de sturing.', custom: 'firmware' },
+  { title: 'Fabrieksinstellingen', intro: 'De fabriekswaarden zijn een vertrekpunt voor een klassieke mazoutketel met radiatoren in een matig geïsoleerde woning: een niet-lineaire stooklijn (75° bij -10° buiten), de ketel nooit onder 60°, lange brandtijden, en verwarming en warm water tegelijk.', custom: 'factory' }]
 };
 
 function slide(r) { r.style.setProperty('--p', ((r.value - r.min) / (r.max - r.min) * 100) + '%'); }
@@ -518,7 +529,12 @@ const CUSTOM = {
   mqttinfo: () => h('div', { class: 'res', id: 'mqttinfo', style: 'margin:10px 0 2px' }),
   inputsinfo: () => h('dl', { class: 'info', id: 'inputsinfo', style: 'margin:10px 0 6px' }),
   about: () => h('dl', { class: 'info', id: 'about', style: 'margin-top:6px' }),
-  firmware: () => [h('input', { type: 'file', id: 'fw', accept: '.bin', style: 'margin-top:12px' }), h('div', { class: 'btns' }, h('button', { class: 'btn pri', onclick: uploadFw }, 'Bijwerken'), h('button', { class: 'btn danger', onclick: restart }, 'Herstarten'))]
+  firmware: () => [h('input', { type: 'file', id: 'fw', accept: '.bin', style: 'margin-top:12px' }), h('div', { class: 'btns' }, h('button', { class: 'btn pri', onclick: uploadFw }, 'Bijwerken'), h('button', { class: 'btn danger', onclick: restart }, 'Herstarten'))],
+  factory: () => [
+    h('div', { class: 'fld' }, h('span', { class: 'l' }, 'Regeling terugzetten', h('span', { class: 'hint' }, 'Zet de stooklijn, de brander, het warm water, de tijdschema\'s en de grenzen van de verwarming terug op de fabriekswaarden. Wifi, Home Assistant, de wachtwoorden, de tank, de bron van de CV-vraag, de sensoren, de relais en de tellers blijven zoals ze zijn.')),
+      h('div', { class: 'btns' }, h('button', { class: 'btn', onclick: resetSettings }, 'Regeling terugzetten'))),
+    h('div', { class: 'fld' }, h('span', { class: 'l' }, 'Alles wissen', h('span', { class: 'hint' }, 'Wist alles, ook wifi, de wachtwoorden, Home Assistant, de tank, de toewijzing van de sensoren en de tellers van de brander. De sturing herstart daarna als een nieuw toestel: in schaduwmodus en met het open netwerk "Mazoutketel-setup".')),
+      h('div', { class: 'btns' }, h('button', { class: 'btn danger', onclick: resetAll }, 'Alles wissen')))]
 };
 
 function buildPages() {
@@ -681,7 +697,7 @@ function drawChart() {
 
 /* ---------- Live status ---------- */
 const STATE = { off: 'Uit', manual: 'Manueel', standby: 'Stand-by', dhw: 'Warm water laden', heating: 'Verwarmen', postrun: 'Nadraai', frost: 'Vorstbeveiliging', fault: 'Storing' };
-const FAULT = { boilerSensor: ['Ketelsensor ontbreekt', 'De brander is geblokkeerd tot de ketelsensor werkt en toegewezen is.', 1], dhwSensor: ['Sensor van het buffervat ontbreekt', 'Warm water is uitgeschakeld tot de sensor werkt en toegewezen is.', 1], outdoorSensor: ['Buitensensor ontbreekt', 'Er wordt gerekend met een vaste buitentemperatuur.', 0], burnerLockout: ['Brander in storing', 'Controleer de brander en druk op zijn resetknop.', 1], overheat: ['Ketel te warm', 'De brander is uit en de pompen draaien om warmte af te voeren.', 1], demandFallback: ['CV-vraag op reservebron', 'De gekozen bron voor de CV-vraag is niet beschikbaar.', 0], dhwTimeout: ['Buffervat niet op temperatuur', 'De maximale laadtijd is overschreden.', 0] };
+const FAULT = { noHeatRise: ['Ketel warmt niet op', 'De brander brandde 4 minuten zonder dat de ketelsensor warmer werd. De brander is vergrendeld. Kijk na of de ketelsensor goed in de ketel zit en of de brander brandt, en wis daarna de storing.', 1], boilerMismatch: ['Ketelsensor klopt niet', 'De ketelsensor meet veel kouder dan de aanvoer, en dat kan niet: het water in de aanvoer komt uit de ketel. De brander is geblokkeerd. Kijk na of de ketelsensor goed in de ketel zit en goed aangesloten is, en wis daarna de storing.', 1], boilerUnstable: ['Ketelsensor onbetrouwbaar', 'De meting springt, dat kan in een ketel niet. De brander is geblokkeerd tot de sensor 5 minuten rustig meet. Kijk de draden en de sensor na.', 1], dhwUnstable: ['Sensor van het buffervat onbetrouwbaar', 'De meting springt. Warm water is uitgeschakeld tot de sensor 5 minuten rustig meet.', 1], outdoorUnstable: ['Buitensensor onbetrouwbaar', 'De meting springt. Er wordt gerekend met een vaste buitentemperatuur.', 0], flowUnstable: ['Aanvoersensor onbetrouwbaar', 'De meting springt. De tweede begrenzing van de keteltemperatuur werkt daardoor niet.', 0], boilerSensor: ['Ketelsensor ontbreekt', 'De brander is geblokkeerd tot de ketelsensor werkt en toegewezen is.', 1], dhwSensor: ['Sensor van het buffervat ontbreekt', 'Warm water is uitgeschakeld tot de sensor werkt en toegewezen is.', 1], outdoorSensor: ['Buitensensor ontbreekt', 'Er wordt gerekend met een vaste buitentemperatuur.', 0], burnerLockout: ['Brander in storing', 'Controleer de brander en druk op zijn resetknop.', 1], overheat: ['Ketel te warm', 'De brander is uit en de pompen draaien om warmte af te voeren.', 1], demandFallback: ['CV-vraag op reservebron', 'De gekozen bron voor de CV-vraag is niet beschikbaar.', 0], dhwTimeout: ['Buffervat niet op temperatuur', 'De maximale laadtijd is overschreden.', 0] };
 const SRC = { ha: 'Home Assistant', room: 'eigen kamersensor', thermostat: 'kamerthermostaat', on: 'altijd aan', none: 'geen bron' };
 const ICO = { warn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 3 19.500h18zM12 10v4.500M12 17.200v.1"/></svg>', eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/></svg>', wifi: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9.500a12 12 0 0 1 16 0M7 13a7.500 7.500 0 0 1 10 0M10 16.500a3 3 0 0 1 4 0"/><circle cx="12" cy="19.500" r=".6" fill="currentColor"/></svg>' };
 const bars = rssi => { const n = rssi >= -60 ? 4 : rssi >= -70 ? 3 : rssi >= -80 ? 2 : 1; return '<span class="bars">' + [5, 8, 11, 14].map((px, i) => `<i class="${i < n ? 'on' : ''}" style="height:${px}px"></i>`).join('') + '</span>'; };
@@ -690,15 +706,69 @@ const note = (cls, ico, title, text, btn) => h('div', { class: 'card banner ' + 
 const go = tab => $(`#nav [data-tab=${tab}]`).click();
 let notesKey = '';
 
+/* Aftelklok: de sturing geeft de resterende seconden door, de klok tikt hier verder tussen twee metingen. */
+let cd = null, liveParts = ['', ''];
+const CLOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13.500" r="7.500"/><path d="M12 9.500v4l2.500 1.800M9.500 2.500h5"/></svg>';
+const mmss = v => Math.floor(v / 60) + ':' + String(Math.floor(v % 60)).padStart(2, '0');
+function tickCd() {
+  const left = cd ? Math.max(0, Math.round((cd.end - Date.now()) / 1000 * cd.speed)) : 0;
+  $$('[data-scd]').forEach(e => { e.hidden = !left; if (left) e.innerHTML = CLOCK + mmss(left); });
+  $('#liveText').textContent = liveParts[0] + (left ? ' · nog ' + mmss(left) : '') + liveParts[1];
+}
+setInterval(tickCd, 1000);
+
+/* Uitleg bij de warmtevraag: [kleur van het bolletje, tekst]. */
+const FROM = { ha: 'Home Assistant', room: 'de eigen kamersensor', thermostat: 'de kamerthermostaat' };
+function chWhy(s, w) {
+  const he = cfg && cfg.heating;
+  if (s.state === 'manual') return ['off', 'De oude thermostaten sturen'];
+  if (w.chBlock === 'modeOff') return ['off', 'Uit: de stand staat op Uit'];
+  if (w.chBlock === 'dhwOnly') return ['off', 'Uit: de stand staat op alleen warm water'];
+  if (w.chBlock === 'summer' || (w.chBlock == null && s.summer)) return ['off', 'Zomerstand: buiten ' + deg(s.temps.outdoor, 0) + (he ? ', grens ' + num(he.summerTemp, 0) + '°' : '')];
+  const chosen = he ? FROM[he.source] || 'de gekozen bron' : 'de gekozen bron', fb = s.faults.includes('demandFallback');
+  if (s.source === 'none') return ['bad', chosen[0].toUpperCase() + chosen.slice(1) + ' antwoordt niet en er is geen reservebron'];
+  const reserve = fb ? ' · reserve, want ' + chosen + ' antwoordt niet' : '';
+  if (s.source === 'on') return ['warn', 'Altijd verwarmen' + reserve];
+  const from = FROM[s.source] || s.source;
+  if (w.chRequest == null) return [s.state === 'heating' ? 'on' : 'ok', 'Bron: ' + from + reserve];
+  if (!w.chRequest) return [fb ? 'warn' : 'ok', 'Geen vraag van ' + from + reserve];
+  let x = 'Vraag van ' + from + reserve;
+  if (w.chBlock === 'dhwPriority') return ['warn', x + ' · wacht op het warm water'];
+  if (w.chPumpWaiting) x += ' · pomp wacht tot de ketel ' + (he ? num(he.pumpReleaseTemp, 0) + '°' : 'warm') + ' is';
+  return [fb ? 'warn' : 'on', x];
+}
+function dhwWhy(s, w) {
+  const dh = cfg && cfg.dhw, t = s.temps;
+  if (s.state === 'manual') return ['off', 'De oude thermostaten sturen'];
+  if (cfg && cfg.mode === 'off') return ['off', 'Uit: de stand staat op Uit'];
+  if (!dh || !dh.enabled) return ['off', 'Uitgeschakeld'];
+  if (t.dhw == null) return ['bad', 'Sensor ontbreekt'];
+  const sp = w.dhwSetpoint == null ? dh.setpoint : w.dhwSetpoint;
+  const why = w.dhwReason === 'legionella' ? ' · legionellacyclus' : w.dhwReason === 'eco' ? ' · buiten het tijdschema' : '';
+  if (s.faults.includes('dhwTimeout')) return ['warn', 'Pauze: het laden duurde te lang'];
+  if (w.dhwCharging || (w.dhwCharging == null && s.state === 'dhw')) return ['on', 'Laden: ' + deg(t.dhw, 0) + ' → ' + num(sp, 0) + '°' + why];
+  return ['ok', deg(t.dhw, 0) + ' · gewenst ' + num(sp, 0) + '°' + why + (w.dhwReason === 'legionella' ? '' : ' · laadt onder ' + num(sp - dh.hysteresis, 0) + '°')];
+}
+
 function render() {
   const s = st, t = s.temps, o = s.out, u = s.usage || {}, price = u.price || 0;
   $('#title').textContent = s.name; document.title = s.name;
   const cls = s.state === 'fault' ? 'bad' : ['dhw', 'heating', 'frost'].includes(s.state) ? 'on' : s.state === 'off' ? 'off' : s.state === 'postrun' ? 'warn' : 'ok';
   $$('[data-sdot]').forEach(e => e.className = 'dot ' + cls); $$('[data-stext]').forEach(e => e.textContent = STATE[s.state] || s.state);
-  $('#sBoilerS').textContent = 'Ketel ' + deg(t.boiler, 0) + (s.target == null ? '' : ' · doel ' + num(s.target, 0) + '°');
+  // Aftelklok naast de toestand, met in de regel eronder wat ze aftelt.
+  const w = s.why || {};
+  let left = 0, phase = '';
+  if (s.state === 'postrun' && o.burner && w.burnerMinOnLeft) { left = w.burnerMinOnLeft; phase = 'Brander blijft nog even aan'; }
+  else if (s.state === 'postrun' && w.postRunLeft) { left = w.postRunLeft; phase = o.chPump || o.dhwPump ? 'Pomp voert de restwarmte af' : 'Wacht tot de nadraai om is'; }
+  else if (w.burnerRestLeft) { left = w.burnerRestLeft; phase = 'Brander rust nog voor hij start'; }
+  const speed = s.sim && s.sim.active ? s.sim.speed || 1 : 1;
+  cd = left > 0 ? { end: Date.now() + left * 1000 / speed, speed } : null;
+  $('#sBoilerS').textContent = (phase ? phase + ' · ketel ' : 'Ketel ') + deg(t.boiler, 0) + (s.target == null ? '' : ' · doel ' + num(s.target, 0) + '°');
+  // Waar de warmtevraag vandaan komt, voor de verwarming en voor het warm water.
   const dh = cfg && cfg.dhw;
-  $('#sDhwDot').className = 'dot ' + (!dh || !dh.enabled ? 'off' : t.dhw == null ? 'bad' : s.state === 'dhw' ? 'on' : 'ok');
-  $('#sDhwS').textContent = !dh || !dh.enabled ? 'Uitgeschakeld' : deg(t.dhw, 0) + ' · gewenst ' + num(dh.setpoint, 0) + '°';
+  const [chCls, chTxt] = chWhy(s, w), [dhwCls, dhwTxt] = dhwWhy(s, w);
+  $('#sChDot').className = 'dot ' + chCls; $('#sChS').textContent = chTxt; $('#whyCh').textContent = chTxt;
+  $('#sDhwDot').className = 'dot ' + dhwCls; $('#sDhwS').textContent = dhwTxt; $('#whyDhw').textContent = dhwTxt;
   $('#sTankDot').className = 'dot ' + (s.tank.pct == null ? 'off' : s.tank.low ? 'warn' : 'ok');
   $('#sTankS').textContent = s.tank.pct == null ? 'Geen meting' : num(s.tank.liters, 0) + ' L · ' + num(s.tank.pct, 0) + ' %';
   $('#sWifiIc').innerHTML = s.wifi.connected ? bars(s.wifi.rssi) : '<i class="dot warn"></i>';
@@ -719,7 +789,7 @@ function render() {
   const key = [s.shadow, sm.active, s.faults.join(), s.tank.low, s.wifi.setup].join('|');
   if (key !== notesKey) {
     notesKey = key; const box = $('#notes'); box.textContent = '';
-    s.faults.forEach(f => { const d = FAULT[f] || [f, '', 1]; box.append(note(d[2] ? 'bad' : '', ICO.warn, d[0], d[1], /Sensor|sensor/.test(d[0]) && h('button', { class: 'btn', onclick: () => go('sys') }, 'Sensoren'))); });
+    s.faults.forEach(f => { const d = FAULT[f] || [f, '', 1]; box.append(note(d[2] ? 'bad' : '', ICO.warn, d[0], d[1], f === 'noHeatRise' || f === 'boilerMismatch' ? h('button', { class: 'btn', onclick: clearFault }, 'Storing wissen') : /Sensor|sensor/.test(d[0]) && h('button', { class: 'btn', onclick: () => go('sys') }, 'Sensoren'))); });
     if (s.tank.low) box.append(note('', ICO.warn, 'Mazouttank bijna leeg', 'Tijd om te bestellen.', h('button', { class: 'btn', onclick: () => go('tank') }, 'Tank')));
     if (sm.active) box.append(note('', ICO.eye, 'Simulatie actief', 'Alle waarden komen van een nagebootste ketel. De relais staan uit en de echte ketel wordt niet gestuurd.', h('button', { class: 'btn', onclick: () => go('sys') }, 'Systeem')));
     else if (s.shadow) box.append(note('', ICO.eye, 'Schaduwmodus', 'De sturing meet en rekent, maar bedient de relais nog niet.', h('button', { class: 'btn', onclick: () => go('sys') }, 'Systeem')));
@@ -733,7 +803,7 @@ function render() {
   $('#flame').classList.toggle('on', o.burner);
   $('#uCh').classList.toggle('on', o.chPump); $('#uDhw').classList.toggle('on', o.dhwPump);
   $('#pCh').classList.toggle('hot', o.chPump); $('#pDhw').classList.toggle('hot', o.dhwPump); $('#pSup').classList.toggle('hot', o.chPump || o.dhwPump);
-  $('#liveText').textContent = (sm.active ? 'Simulatie · ' : '') + (STATE[s.state] || s.state) + ' · brander ' + (o.burner ? 'aan' : 'uit');
+  liveParts = [(sm.active ? 'Simulatie · ' : '') + (STATE[s.state] || s.state), ' · brander ' + (o.burner ? 'aan' : 'uit')]; tickCd();
   $('#liveClock').textContent = s.time ? s.time.slice(11) : '';
   $('#tOut').textContent = deg(t.outdoor); $('#tOutS').textContent = s.summer ? 'Zomerstand' : 'CV via ' + (SRC[s.source] || s.source);
   $('#tTank').textContent = s.tank.liters == null ? '–' : num(s.tank.liters, 0) + ' L'; $('#tTankS').textContent = s.tank.pct == null ? 'Geen meting' : num(s.tank.pct, 0) + ' % vol · ' + eur(s.tank.liters * price); $('#tTankM').style.width = Math.max(0, Math.min(100, s.tank.pct || 0)) + '%';
@@ -754,7 +824,7 @@ function render() {
 }
 async function poll() {
   try { st = await api('/api/status'); $('#cover').style.display = 'none'; render(); if ($('#heating').classList.contains('on') && document.activeElement.tagName !== 'INPUT') drawCurve(); }
-  catch (e) { $$('[data-stext]').forEach(x => x.textContent = 'Geen verbinding'); $$('[data-sdot]').forEach(x => x.className = 'dot bad'); }
+  catch (e) { $$('[data-stext]').forEach(x => x.textContent = 'Geen verbinding'); $$('[data-sdot]').forEach(x => x.className = 'dot bad'); cd = null; $$('[data-scd]').forEach(x => x.hidden = true); }
 }
 
 /* ---------- Systeem ---------- */
@@ -778,6 +848,19 @@ function cover(title, text) { $('#coverT').textContent = title; $('#coverP').tex
 async function saveWifi() { const ssid = $('#wssid').value.trim(); if (!ssid) return toast('Kies of typ eerst een netwerk');
   try { await api('/api/wifi', { ssid, password: $('#wpass').value }); cover('Verbinden met ' + ssid + '…', 'De sturing herstart. Krijgt ze een ander adres, open dan http://mazoutketel.local.'); } catch (e) { toast(e.message); } }
 async function restart() { if (!confirm('De sturing herstarten? De relais vallen even af.')) return; try { await api('/api/restart', {}); cover('Herstarten…', 'De sturing start opnieuw op. Deze pagina komt vanzelf terug.'); } catch (e) { toast(e.message); } }
+async function clearFault() {
+  if (!confirm('De storing wissen?\n\nDoe dit pas nadat je de ketelsensor en de brander hebt nagekeken. Daarna mag de brander weer starten.')) return;
+  try { await api('/api/fault-reset', {}); toast('De storing is gewist'); } catch (e) { toast(e.message); }
+}
+async function resetSettings() {
+  if (!confirm('De regeling terugzetten op de fabriekswaarden?\n\nDe stooklijn, de brander, het warm water, de tijdschema\'s en de grenzen van de verwarming worden overschreven. Al de rest blijft zoals het is.')) return;
+  try { cfg = await api('/api/reset', { scope: 'settings' }); fill(); toast('De regeling staat terug op de fabriekswaarden'); } catch (e) { toast(e.message); }
+}
+async function resetAll() {
+  if (!confirm('Alles wissen?\n\nOok wifi, de wachtwoorden, Home Assistant, de tank, de toewijzing van de sensoren en de tellers van de brander gaan verloren. De sturing bedient daarna de ketel niet meer tot je ze opnieuw instelt.')) return;
+  if (!confirm('Dit kan niet ongedaan gemaakt worden. Toch alles wissen?')) return;
+  try { await api('/api/reset', { scope: 'all' }); cover('Alles wordt gewist…', 'De sturing herstart als een nieuw toestel. Verbind daarna met het wifi-netwerk "Mazoutketel-setup" om ze opnieuw in te stellen.'); } catch (e) { toast(e.message); }
+}
 async function uploadFw() { const f = $('#fw').files[0]; if (!f) return toast('Kies eerst een bestand'); if (!confirm('Firmware bijwerken met ' + f.name + '? Tijdens het bijwerken staan alle relais uit.')) return;
   const fd = new FormData(); fd.append('firmware', f); cover('Bijwerken…', 'Sluit deze pagina niet. Daarna herstart de sturing vanzelf.');
   try { const r = await fetch('/api/update', { method: 'POST', body: fd }); if (!r.ok) throw 0; } catch (e) { $('#cover').style.display = 'none'; toast('Bijwerken mislukt'); } }

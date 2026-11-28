@@ -24,7 +24,7 @@ De oorspronkelijke installatie is een klassieke: een aan/uit-ketel op mazout, ee
 
 - Weersafhankelijke keteltemperatuur met drie soorten stooklijn: een handmatige lijn tussen twee punten, een lineaire formule en een niet-lineaire formule met een radiatorexponent. De interface tekent de lijn mee.
 - Uitschakelgrens voor de buitentemperatuur (zomerstand) met hysteresis; warm water blijft werken.
-- Minimale keteltemperatuur (standaard 55 °C) tegen condensatie, en een maximum in de software.
+- Minimale keteltemperatuur (standaard 60 °C) tegen condensatie, en een maximum in de software.
 - Hysteresis op de brander, met een minimale aan- en uittijd tegen pendelen.
 - De CV-pomp komt pas vrij boven een minimale keteltemperatuur en draait na om de restwarmte te gebruiken.
 - De mengkraan blijft manueel: de stooklijn regelt de keteltemperatuur, geen kraan.
@@ -49,18 +49,20 @@ De oorspronkelijke installatie is een klassieke: een aan/uit-ketel op mazout, ee
 **Bediening**
 
 - Ingebouwde webinterface, ook op de gsm. Geen cloud, geen app.
-- Home Assistant via automatische MQTT-ontdekking: 36 entiteiten.
+- De interface zegt wat de sturing doet en waarom: waar de warmtevraag vandaan komt, wat ze tegenhoudt, en een aftelklok voor de nadraai en de wachttijden van de brander.
+- Home Assistant via automatische MQTT-ontdekking: 39 entiteiten.
 - Schaduwmodus: de sturing meet en toont wat ze zou doen, terwijl de oude thermostaten de ketel nog bedienen.
 - Simulatiemodus: een nagebootste installatie vervangt de sensoren, zodat je instellingen kunt uitproberen aan 60 keer de echte snelheid.
 - Firmware bijwerken via wifi, vanuit de browser.
 - Eerste instelling via een open hotspot met een instelpagina die vanzelf opent.
+- Fabrieksinstellingen voor een klassieke mazoutketel met radiatoren in een matig geïsoleerde woning; één knop zet de regeling terug, een andere wist de sturing volledig.
 - Vorstbeveiliging, antiblokkeerloop voor de pompen, waakhond.
 
 ## Stand van het project
 
 | Onderdeel | Stand |
 |---|---|
-| Regellogica | 45 tests slagen op de pc, waaronder nagebootste stookcycli tegen een thermisch model |
+| Regellogica | 75 tests slagen op de pc, waaronder nagebootste stookcycli tegen een thermisch model |
 | Firmware op de ESP32-WROOM-32 | Draait op tafel: opstarten, wifi instellen, webinterface, instellingen, bijwerken via wifi, DHT11 |
 | Firmware op de ESP32-C6 | Bouwt en draait; alleen als testbord gebruikt |
 | Simulatiemodus | Nagekeken op het bord |
@@ -191,6 +193,7 @@ Entiteiten, onderwerpen en een voorbeeld van een automatisering: [docs/home-assi
 - **Een weg terug.** De omschakelaar zet de installatie terug op haar oorspronkelijke thermostaten, ook als de sturing weg is.
 - **Lokale regeling.** Niets hangt af van wifi, MQTT of Home Assistant.
 - **Een sensorfout stopt de brander.** Zonder geldige keteltemperatuur blijft de brander geblokkeerd en verschijnt er een storing.
+- **Een sensor wordt niet blind geloofd.** Een meting telt alleen als ze bij de vorige past; een sensor waarvan de waarde springt, wordt onbetrouwbaar verklaard, en voor de ketelsensor betekent dat brander uit. Ook een ketelsensor die veel kouder meet dan de aanvoersensor blokkeert de brander. Brandt de brander vier minuten zonder pomp en wordt de ketel niet warmer, dan blijft de brander vergrendeld tot iemand heeft nagekeken en de storing wist. De aanvoersensor is een tweede begrenzing van de keteltemperatuur.
 - **Grenzen in de software komen erbovenop**, niet in de plaats: maximale keteltemperatuur, oververhitting waarbij beide pompen draaien, maximale laadtijd voor het buffervat.
 - **Schaduwmodus als standaard** op een nieuwe installatie.
 

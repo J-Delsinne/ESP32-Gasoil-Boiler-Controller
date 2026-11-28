@@ -19,6 +19,14 @@ struct DhwSettings {
   float maxTemp = 68.0f;         // boven deze temperatuur geen restwarmte meer naar het vat
 };
 
+// Welke temperatuur het buffervat nu moet halen, en waarom.
+enum class DhwReason : uint8_t {
+  None,        // warm water staat uit of de sensor ontbreekt
+  Comfort,     // binnen het tijdschema: de gewone temperatuur
+  Eco,         // buiten het tijdschema: de ondergrens
+  Legionella,  // de wekelijkse legionellacyclus
+};
+
 // Beslist wanneer het sanitair buffervat geladen moet worden.
 class DhwControl {
  public:
@@ -31,8 +39,10 @@ class DhwControl {
   bool charging() const { return charging_; }
   bool lockedOut() const { return lockedOut_; }
   float activeSetpoint() const { return activeSetpoint_; }
+  DhwReason reason() const { return reason_; }
 
  private:
+  DhwReason reason_ = DhwReason::None;
   bool charging_ = false;
   bool lockedOut_ = false;
   bool legionellaDone_ = false;

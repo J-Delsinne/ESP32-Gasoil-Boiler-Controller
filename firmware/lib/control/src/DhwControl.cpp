@@ -5,12 +5,14 @@ namespace control {
 void DhwControl::reset() {
   charging_ = false;
   lockedOut_ = false;
+  reason_ = DhwReason::None;
 }
 
 bool DhwControl::update(const DhwSettings& s, Seconds now, float temp, bool scheduleActive,
                         bool legionellaWindow) {
   if (!s.enabled || !validTemp(temp)) {
     charging_ = false;
+    reason_ = DhwReason::None;
     return false;
   }
 
@@ -18,7 +20,11 @@ bool DhwControl::update(const DhwSettings& s, Seconds now, float temp, bool sche
   bool legio = s.legionellaEnabled && legionellaWindow && !legionellaDone_;
 
   float sp = scheduleActive ? s.setpoint : s.ecoSetpoint;
-  if (legio && s.legionellaTemp > sp) sp = s.legionellaTemp;
+  reason_ = scheduleActive ? DhwReason::Comfort : DhwReason::Eco;
+  if (legio && s.legionellaTemp > sp) {
+    sp = s.legionellaTemp;
+    reason_ = DhwReason::Legionella;
+  }
   activeSetpoint_ = sp;
 
   if (temp >= sp) {

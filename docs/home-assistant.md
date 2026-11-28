@@ -15,6 +15,7 @@ De sturing praat met Home Assistant via MQTT en meldt zichzelf aan (automatische
 |---|---|
 | Metingen | Ketel, Buffervat, Aanvoer, Retour, Buiten, Stookruimte, Stookruimte vocht, Keteldoel, Tankinhoud, Tankniveau, Branderuren, Branderstarts, Geschat verbruik, Verbruik vandaag, Verbruik deze maand, Geschatte kost, Kost vandaag, Kost deze maand, Waarde tankinhoud, Toestand, Storingen, Wifi-signaal |
 | Status | Brander, CV-pomp, Boilerpomp, Storing, Tank bijna leeg, Zomerstand |
+| Uitleg | Uitleg (wat de sturing nu doet, bv. "Nadraai: pomp draait nog 4 min"), Verwarming (waar de CV-vraag vandaan komt, bv. "Vraag van Home Assistant" of "Uit: zomerstand"), Warm water status (bv. "Laden tot 55 °C") |
 | Bedienen | Stand, Warm water, Warm water temperatuur, Stooklijn vorm, Stooklijn verschuiving, Uitschakelgrens buitentemperatuur, Prijs per liter |
 | CV-vraag | Schakelaar **CV-vraag** |
 
@@ -22,7 +23,7 @@ Schaduwmodus, relaiskanalen en veiligheidsgrenzen zijn bewust niet via Home Assi
 
 ## Verwarmen kamer per kamer
 
-1. Kies in de webinterface onder **Verwarming → Bron van de CV-vraag**: *Home Assistant*, met als reservebron de kamerthermostaat.
+1. Kies in de webinterface onder **Verwarming → Bron van de CV-vraag**: *Home Assistant*, met als reservebron de kamerthermostaat. Zolang dat niet gebeurd is, doet de schakelaar **CV-vraag** niets; de entiteit **Verwarming** toont dan welke bron wel gebruikt wordt.
 2. Maak in Home Assistant een automatisering die de schakelaar **CV-vraag** aanzet zodra minstens één kamer warmte vraagt.
 
 Voorbeeld (pas de namen van je eigen thermostaten aan):

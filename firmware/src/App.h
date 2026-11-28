@@ -32,6 +32,13 @@ uint32_t burnerRunTotal();    // seconden, ook over herstarts heen
 uint32_t burnerStartsTotal();
 void simReset();               // nagebootste ketel terug naar de beginstand
 void applyConfigChange();     // bewaren en de uitgangen veilig bijwerken
+void factoryReset();          // alles wissen (instellingen, wifi, sensoren, tellers) en herstarten
+void resetFaults();           // een vergrendelde storing wissen
+
+// Uitleg in gewone taal van wat de sturing nu doet (Explain.cpp).
+String explainActivity();     // bv. "Nadraai: pomp draait nog 4 min"
+String explainChDemand();     // bv. "Vraag van Home Assistant" of "Uit: zomerstand"
+String explainDhwDemand();    // bv. "Laden tot 55 °C"
 
 void webBegin();
 void webLoop();

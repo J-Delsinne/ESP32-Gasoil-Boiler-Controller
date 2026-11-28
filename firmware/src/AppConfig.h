@@ -4,6 +4,7 @@
 #include <Preferences.h>
 
 #include "Controller.h"
+#include "Presets.h"
 #include "Sanitize.h"
 #include "Schedule.h"
 #include "hal/HwConfig.h"
@@ -287,7 +288,21 @@ inline void configFromJson(AppConfig& c, JsonObjectConst o) {
   control::sanitize(s);
 }
 
+// Zet de regeling terug op de fabriekswaarden (Presets.h). Wat bij de installatie hoort blijft
+// staan: de tank, de sproeier en de prijs, de bron van de CV-vraag, de relais en de ingangen,
+// de naam, de wachtwoorden, wifi en Home Assistant.
+inline void resetRegulation(AppConfig& c) {
+  control::resetRegulation(c.settings);
+  AppConfig d;
+  c.dhwSchedule = d.dhwSchedule;
+  c.chSchedule = d.chSchedule;
+  c.legionellaDay = d.legionellaDay;
+  c.legionellaStartMin = d.legionellaStartMin;
+}
+
 inline void loadConfig(AppConfig& c) {
+  // Een nieuw toestel start met de fabrieksinstellingen; wat bewaard is, komt daar overheen.
+  c.settings = control::factorySettings();
   // Standaardwaarden voor deze installatie: tank van 2000 L, 180 cm hoog, ultrasone sensor.
   c.settings.tank.sensor = control::TankSensor::Ultrasonic;
   c.settings.tank.capacityLiters = 2000.0f;

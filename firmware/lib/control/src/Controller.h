@@ -24,6 +24,27 @@ enum Fault : uint16_t {
   FaultOverheat = 1 << 4,       // ketel te warm
   FaultDemandFallback = 1 << 5, // gekozen CV-vraagbron weggevallen
   FaultDhwTimeout = 1 << 6,     // buffervat niet op temperatuur binnen de maximale laadtijd
+  FaultBoilerUnstable = 1 << 7, // ketelsensor springt (SensorGuard): brander geblokkeerd
+  FaultNoHeatRise = 1 << 8,     // brander aan maar de ketel warmt niet op: vergrendeld tot de storing gewist is
+  FaultBoilerMismatch = 1 << 9, // ketelsensor meet veel kouder dan de aanvoer: brander geblokkeerd, na een minuut vergrendeld
+};
+
+// Bewaking van de ketel. Vaste waarden, niet instelbaar in de interface.
+struct SafetySettings {
+  Seconds noRiseTime = 240;      // brandt de brander zonder pomp, dan moet de ketel binnen deze tijd...
+  float noRiseDelta = 2.0f;      // ...minstens zoveel graden warmer worden
+  float noRiseSmoothing = 30.0f; // ...gemeten op een traag gemiddelde (seconden), zodat ruis niet als opwarmen telt
+  float flowAboveBoiler = 25.0f; // de ketel kan niet zoveel kouder zijn dan zijn eigen aanvoer
+  Seconds flowAboveTime = 60;    // duurt dat zo lang, dan blijft de brander vergrendeld
+};
+
+// Waarom een CV-vraag niet tot verwarmen leidt.
+enum class ChBlock : uint8_t {
+  None,         // niets houdt de verwarming tegen
+  ModeOff,      // de stand staat op Uit
+  DhwOnly,      // de stand staat op alleen warm water
+  Summer,       // zomerstand: het is buiten warm genoeg
+  DhwPriority,  // het buffervat laadt en heeft voorrang
 };
 
 struct Settings {
@@ -33,6 +54,7 @@ struct Settings {
   DhwSettings dhw;
   DemandSettings demand;
   TankSettings tank;
+  SafetySettings safety;
 
   float summerOutdoorTemp = 18.0f;  // boven deze buitentemperatuur geen CV
   float summerHysteresis = 1.0f;
@@ -55,6 +77,9 @@ struct Inputs {
   float boilerTemp = NAN;
   float dhwTemp = NAN;
   float outdoorTemp = NAN;
+  float flowTemp = NAN;          // CV-aanvoer: tweede meting van het ketelwater, alleen als begrenzing
+  bool boilerUnstable = false;   // de ketelsensor springt en is niet te vertrouwen (SensorGuard)
+  bool outputsLive = true;       // de uitgangen sturen de ketel echt (niet in schaduwmodus)
   bool autoSwitch = true;        // fysieke schakelaar Auto/Manueel staat op Auto
   bool burnerLockout = false;    // storingssignaal van de brander
   bool dhwScheduleActive = true;
@@ -71,6 +96,17 @@ struct Outputs {
   uint16_t faults = 0;
   ActiveSource demandSource = ActiveSource::None;
   bool summer = false;
+
+  // Uitleg voor de interface: waarom de sturing doet wat ze doet. Heeft geen invloed op de regeling.
+  Seconds postRunLeft = 0;           // de nadraai van de pomp loopt nog zo lang; 0 = geen nadraai
+  Seconds burnerMinOnLeft = 0;       // de brander blijft nog zo lang aan (minimale looptijd)
+  Seconds burnerRestLeft = 0;        // er is vraag, maar de brander mag pas na deze rusttijd starten
+  bool chRequest = false;            // de actieve bron vraagt CV-warmte
+  ChBlock chBlock = ChBlock::None;   // waarom die vraag niet gevolgd wordt
+  bool chPumpWaiting = false;        // er wordt verwarmd, maar de CV-pomp wacht tot de ketel warm genoeg is
+  bool dhwCharging = false;          // het buffervat wordt geladen
+  DhwReason dhwReason = DhwReason::None;
+  float dhwSetpoint = NAN;           // de temperatuur die het buffervat nu moet halen
 };
 
 class Controller {
@@ -79,6 +115,15 @@ class Controller {
 
   uint32_t burnerStarts() const { return burner_.starts(); }
   uint32_t burnerRunSeconds(Seconds now) const { return burner_.runSeconds(now); }
+
+  // Een vergrendelde storing wissen, nadat de oorzaak is nagekeken.
+  void resetFaults() {
+    noRise_ = false;
+    riseWatch_ = false;
+    mismatch_ = false;
+    mismatchWatch_ = false;
+  }
+  bool latched() const { return noRise_ || mismatch_; }
 
  private:
   struct Exercise {
@@ -103,6 +148,19 @@ class Controller {
   Seconds postRunUntil_ = 0;
   Exercise chExercise_;
   Exercise dhwExercise_;
+
+  // Bewaking "brander aan, ketel warmt niet op".
+  bool noRise_ = false;     // vergrendeld
+  bool riseWatch_ = false;  // de brander brandt zonder pomp: de ketel moet nu opwarmen
+  Seconds riseSince_ = 0;
+  Seconds riseAt_ = 0;
+  float riseAvg_ = 0.0f;
+  float riseMin_ = 0.0f;
+
+  // Bewaking "ketelsensor veel kouder dan de aanvoer".
+  bool mismatch_ = false;       // vergrendeld
+  bool mismatchWatch_ = false;  // het verschil is er nu
+  Seconds mismatchSince_ = 0;
 };
 
 }  // namespace control

@@ -14,10 +14,13 @@ static WebServer server(80);
 static bool restartPending = false;
 static uint32_t restartAt = 0;
 static bool uploadDenied = false;
+static bool wipePending = false;  // bij de geplande herstart eerst alles wissen (fabrieksreset)
 
 static const char* const kStateNames[] = {"off", "manual", "standby", "dhw", "heating", "postrun", "frost", "fault"};
 static const char* const kSourceNames[] = {"ha", "room", "thermostat", "on", "none"};
 static const char* const kRoleNames[] = {"boiler", "dhw", "flow", "return"};
+static const char* const kChBlockNames[] = {nullptr, "modeOff", "dhwOnly", "summer", "dhwPriority"};
+static const char* const kDhwReasonNames[] = {nullptr, "comfort", "eco", "legionella"};
 
 static bool authorized() {
   if (cfg.password.length() == 0) return true;
@@ -71,6 +74,18 @@ static void handleStatus() {
   doc["source"] = kSourceNames[(uint8_t)lastOut.demandSource];
   doc["target"] = lastOut.boilerTarget;
 
+  // Uitleg: waarom de sturing doet wat ze doet. Tijden in seconden; 0 = niet van toepassing.
+  JsonObject why = doc["why"].to<JsonObject>();
+  why["postRunLeft"] = lastOut.postRunLeft;
+  why["burnerMinOnLeft"] = lastOut.burnerMinOnLeft;
+  why["burnerRestLeft"] = lastOut.burnerRestLeft;
+  why["chRequest"] = lastOut.chRequest;
+  why["chBlock"] = kChBlockNames[(uint8_t)lastOut.chBlock];
+  why["chPumpWaiting"] = lastOut.chPumpWaiting;
+  why["dhwCharging"] = lastOut.dhwCharging;
+  why["dhwReason"] = kDhwReasonNames[(uint8_t)lastOut.dhwReason];
+  why["dhwSetpoint"] = lastOut.dhwSetpoint;
+
   struct tm t;
   if (getLocalTime(&t, 0)) {
     char buf[20];
@@ -101,10 +116,17 @@ static void handleStatus() {
   inp["autoSwitch"] = inputNow[1];
   inp["fault"] = inputNow[2];
 
+  // Een sensor die springt, wordt als "Unstable" gemeld in plaats van als ontbrekend.
   JsonArray faults = doc["faults"].to<JsonArray>();
+  if (lastOut.faults & FaultNoHeatRise) faults.add("noHeatRise");
+  if (lastOut.faults & FaultBoilerMismatch) faults.add("boilerMismatch");
+  if (lastOut.faults & FaultBoilerUnstable) faults.add("boilerUnstable");
   if (lastOut.faults & FaultBoilerSensor) faults.add("boilerSensor");
-  if (lastOut.faults & FaultDhwSensor) faults.add("dhwSensor");
-  if (lastOut.faults & FaultOutdoorSensor) faults.add("outdoorSensor");
+  if (live.unstable & UnstableDhw) faults.add("dhwUnstable");
+  else if (lastOut.faults & FaultDhwSensor) faults.add("dhwSensor");
+  if (live.unstable & UnstableOutdoor) faults.add("outdoorUnstable");
+  else if (lastOut.faults & FaultOutdoorSensor) faults.add("outdoorSensor");
+  if (live.unstable & UnstableFlow) faults.add("flowUnstable");
   if (lastOut.faults & FaultBurnerLockout) faults.add("burnerLockout");
   if (lastOut.faults & FaultOverheat) faults.add("overheat");
   if (lastOut.faults & FaultDemandFallback) faults.add("demandFallback");
@@ -367,6 +389,32 @@ static void handleRestart() {
   scheduleRestart();
 }
 
+// Een vergrendelde storing wissen, nadat de oorzaak is nagekeken.
+static void handleFaultReset() {
+  if (!authorized()) return;
+  resetFaults();
+  sendOk();
+}
+
+// Fabrieksinstellingen: alleen de regeling terugzetten, of alles wissen en herstarten.
+static void handleReset() {
+  if (!authorized()) return;
+  JsonDocument body;
+  if (!readBody(body)) return;
+  const char* scope = body["scope"] | "";
+  if (!strcmp(scope, "settings")) {
+    resetRegulation(cfg);
+    applyConfigChange();
+    handleGetConfig();
+  } else if (!strcmp(scope, "all")) {
+    sendOk();
+    wipePending = true;
+    scheduleRestart();
+  } else {
+    sendError(400, "Kies settings of all");
+  }
+}
+
 static void handleUpdateDone() {
   if (uploadDenied) {
     server.requestAuthentication(BASIC_AUTH, "Mazoutketel");
@@ -418,6 +466,8 @@ void webBegin() {
   server.on("/api/wifi", HTTP_POST, handleWifi);
   server.on("/api/sim", HTTP_POST, handleSim);
   server.on("/api/restart", HTTP_POST, handleRestart);
+  server.on("/api/reset", HTTP_POST, handleReset);
+  server.on("/api/fault-reset", HTTP_POST, handleFaultReset);
   server.on("/api/update", HTTP_POST, handleUpdateDone, handleUpdateUpload);
   server.on("/setup", HTTP_GET, handleSetupPage);
   server.on("/api/wifi/scan", HTTP_GET, handleWifiScan);
@@ -429,6 +479,7 @@ void webLoop() {
   server.handleClient();
   if (restartPending && (int32_t)(millis() - restartAt) >= 0) {
     relays.allOff();
+    if (wipePending) factoryReset();  // wist alles en herstart zelf
     ESP.restart();
   }
 }

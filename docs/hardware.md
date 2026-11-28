@@ -39,6 +39,27 @@ Flashen en console openen: `.\flash.ps1` in de projectmap. De firmware start alt
 - Alles uit de console (sensoren toewijzen, relais testen, schaduwmodus) kan ook in de interface onder Systeem.
 - De interface bekijken zonder ESP32: `node web/mock.mjs` en open `http://localhost:8099`.
 
+### Fabrieksinstellingen
+
+Onder **Systeem → Fabrieksinstellingen** staan twee knoppen. In de console heten ze `fabrieksreset regeling` en `fabrieksreset alles`.
+
+- **Regeling terugzetten:** stooklijn, brander, warm water, zomergrens, nadraai en de tijdschema's gaan terug naar de fabriekswaarden. De tank, de bron van de CV-vraag, de relais en ingangen, de wachtwoorden, wifi en Home Assistant blijven staan.
+- **Alles wissen:** het hele geheugen wordt gewist, ook wifi, wachtwoorden, de toewijzing van de sensoren en de branderuren. De sturing herstart als een nieuw toestel: in schaduwmodus en met het open netwerk `Mazoutketel-setup`.
+
+De fabriekswaarden zijn een vertrekpunt voor een klassieke mazoutketel met radiatoren in een matig geïsoleerde woning uit de jaren 80:
+
+| Instelling | Waarde |
+|---|---|
+| Stooklijn | niet-lineair, helling 1,6, niveau 30, exponent 1,3: ongeveer 75 °C bij -10 °C buiten en 62 °C bij 0 °C |
+| Keteltemperatuur | minimaal 60 °C, maximaal 80 °C, softwaregrens 85 °C |
+| Brander | schakelverschil 8 °C, minstens 4 minuten aan en 6 minuten rust |
+| CV-pomp | vrij vanaf 50 °C ketel, 5 minuten nadraai |
+| Zomergrens | 18 °C buiten |
+| Warm water | 55 °C (eco 40 °C), schakelverschil 7 °C, ketel 15 °C boven het vat, geen voorrang, hoogstens 45 minuten per lading |
+| Legionella | wekelijks, 62 °C |
+
+Stel daarna de stooklijn af op het huis: wordt het bij vrieskou niet warm genoeg, verhoog dan de helling. Boven ongeveer 1 °C buiten vraagt de stooklijn minder dan 60 °C; de ketel blijft dan op dat minimum.
+
 ### Simulatie
 
 Onder **Systeem → Simulatie** rekent de sturing met een nagebootste ketel in plaats van met de sensoren. Op het overzicht verschijnt dan een kaart om de buitentemperatuur en de kamerthermostaat te veranderen, de tijd te versnellen (10× of 60×) en warm water te tappen.
@@ -151,8 +172,29 @@ De firmware ondersteunt beide; het type is een instelling.
 
 - **Waterthermostaten:** 2× IMIT TR2 (capillair, mechanisch, wisselcontact). Blijven zitten en sturen in stand Manueel.
 - **Kamerthermostaat:** schakelt nu 230 V, kan ook potentiaalvrij.
-- **Ketel:** merk en type onbekend. Minimale keteltemperatuur blijft daarom op de veilige standaard van 55 °C.
+- **Ketel:** merk en type onbekend. De minimale keteltemperatuur blijft daarom op de veilige fabriekswaarde van 60 °C; met 8 °C schakelverschil zakt de ketel dan niet onder 52 °C.
 - **Tank:** kunststof, bovengronds. Tankniveau met A02YYUW.
+
+## Bewaking van de sensoren
+
+De sturing gelooft een sensor niet blind. Vier controles staan tussen een sensor en de brander:
+
+- **Een meting moet bij de vorige passen.** Springt een sensor (tientallen graden tussen twee metingen), dan geldt de vorige waarde nog hoogstens 15 seconden. Blijft hij springen, dan is hij onbetrouwbaar tot hij 5 minuten rustig meet. Voor de ketelsensor betekent dat: brander uit, melding **Ketelsensor onbetrouwbaar**.
+- **De ketel kan niet veel kouder zijn dan zijn aanvoer.** Meet de ketelsensor 25 °C of meer onder de aanvoersensor, dan meet hij de ketel niet. De brander gaat meteen uit (melding **Ketelsensor klopt niet**); duurt het een minuut, dan blijft hij vergrendeld.
+- **Een brander die brandt, moet de ketel opwarmen.** Brandt de brander 4 minuten zonder pomp en wordt de ketelsensor geen 2 °C warmer, dan zit de sensor niet goed in de ketel of brandt de brander niet. De brander blijft dan vergrendeld (melding **Ketel warmt niet op**).
+- **De aanvoersensor begrenst mee.** Haalt de aanvoer de maximale keteltemperatuur, dan stopt de brander, wat de ketelsensor ook zegt.
+
+Een vergrendelde storing blokkeert ook de vorstbeveiliging. Ze blijft tot je hebt nagekeken en op **Storing wissen** drukt; in de console is dat `storing wissen`.
+
+Wat te doen bij **Ketelsensor onbetrouwbaar** of **Ketelsensor klopt niet**:
+
+1. Zet de omschakelaar op Manueel als je warmte nodig hebt; de oude thermostaten nemen over.
+2. Kijk de drie draden van die sensor na aan de klemmen `T+`, `GN` en `TK`. Een losse voedings- of massadraad geeft precies dit beeld: de andere sensoren op dezelfde bus meten goed, deze springt.
+3. Blijft het, vervang dan de sensor en wijs de nieuwe toe als Ketel onder Systeem.
+
+De interface en Home Assistant tonen altijd de ruwe meting, ook van een sensor die niet vertrouwd wordt. Zo zie je wat de sensor zegt.
+
+Deze bewaking is software. Ze vervangt de veiligheidsthermostaat met handmatige reset niet.
 
 ## Beveiliging
 

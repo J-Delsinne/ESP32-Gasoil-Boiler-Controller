@@ -13,7 +13,12 @@ struct Live {
   float ret = NAN;
   float outdoor = NAN;
   float tankDistance = NAN;  // cm tot het vloeistofoppervlak
+  uint8_t unstable = 0;      // sensoren die springen en daarom niet vertrouwd worden (Unstable...)
 };
+
+// Bits van Live::unstable. De metingen hierboven blijven de ruwe waarden, zodat je in de
+// interface ziet wat de sensor zegt; de regeling krijgt alleen wat de bewaking doorlaat.
+enum : uint8_t { UnstableBoiler = 1, UnstableDhw = 2, UnstableOutdoor = 4, UnstableFlow = 8 };
 
 // Simulatiemodus: de regeling rekent met een nagebootste ketel in plaats van met
 // de sensoren. De relais worden dan nooit gestuurd, en de echte tellers

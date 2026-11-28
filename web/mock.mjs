@@ -28,6 +28,7 @@ const cfg = {
 const sim = { boiler: 58, dhw: 51, room: 19.6, outdoor: 4.2, burner: false, chPump: false, dhwPump: false, charging: false,
               starts: 412, run: 96 * 3600, t0: Date.now() };
 const simCtl = { speed: 1 };
+let demoFaults = [];  // storingen om de meldingen te bekijken, zie /mock/faults
 const sensors = [
   { index: 0, address: '28FF641E8B160331', role: 'boiler' },
   { index: 1, address: '28FF2A7C8B1603C4', role: 'dhw' },
@@ -55,12 +56,17 @@ function step(dt) {
   if (cfg.mode !== 'off' && cfg.dhw.enabled && s.dhw <= cfg.dhw.setpoint - cfg.dhw.hysteresis) s.charging = true;
   if (s.dhw >= cfg.dhw.setpoint || cfg.mode === 'off' || !cfg.dhw.enabled) s.charging = false;
   const chActive = heatDemand && !(s.charging && cfg.dhw.priority);
+  const hadTarget = s.target != null;
   s.target = s.charging ? cfg.dhw.setpoint + cfg.dhw.boilerBoost : chActive ? curve(s.outdoor) : null;
+  s.now = (s.now || 0) + dt;
+  if (hadTarget && s.target == null) s.postRunUntil = s.now + cfg.heating.postRun;   // nadraai na elke warmtevraag
+  s.heatDemand = heatDemand; s.chActive = chActive;
   if (s.target != null && s.boiler <= s.target - cfg.burner.hysteresis && !s.burner) { s.burner = true; s.starts++; }
   if (s.target == null || s.boiler >= s.target) s.burner = false;
   s.dhwPump = s.charging && s.boiler > s.dhw + 3;
   s.chPump = chActive && s.boiler >= cfg.heating.pumpReleaseTemp;
-  s.state = s.charging ? 'dhw' : chActive ? 'heating' : cfg.mode === 'off' ? 'off' : 'standby';
+  s.postRunLeft = s.target == null && s.postRunUntil > s.now ? Math.round(s.postRunUntil - s.now) : 0;
+  s.state = s.charging ? 'dhw' : chActive ? 'heating' : s.postRunLeft ? 'postrun' : cfg.mode === 'off' ? 'off' : 'standby';
   const qCh = s.chPump ? 0.3 * (s.boiler - s.room) : 0, qDhw = s.dhwPump ? 1.0 * (s.boiler - s.dhw) : 0;
   s.boiler += ((s.burner ? 25 : 0) - qCh - qDhw - 0.01 * (s.boiler - 15)) * dt / 300;
   s.dhw += (qDhw - 0.03 * (s.dhw - 15)) * dt / 627;
@@ -94,6 +100,19 @@ function merge(target, patch) {
   }
 }
 
+// Fabriekswaarden van de regeling, zoals firmware/lib/control/src/Presets.h. De tank, de sproeier,
+// de bron van de CV-vraag en al de rest blijven staan.
+function resetRegulation() {
+  cfg.mode = 'auto';
+  Object.assign(cfg.curve, { type: 'nonlinear', slope: 1.6, level: 30, heatLimit: 18, designOutdoor: -10, exponent: 1.3, outdoorCold: -10, targetCold: 75, outdoorWarm: 18, targetWarm: 40, shift: 0, minTarget: 60, maxTarget: 80 });
+  Object.assign(cfg.burner, { hysteresis: 8, maxTemp: 85, minOn: 240, minOff: 360 });
+  Object.assign(cfg.dhw, { enabled: true, setpoint: 55, ecoSetpoint: 40, hysteresis: 7, boilerBoost: 15, priority: false, maxChargeMin: 45, legionellaEnabled: true, legionellaTemp: 62, legionellaDay: 6, legionellaStart: 180, schedule: [] });
+  Object.assign(cfg.heating, { haTimeout: 600, comfortTemp: 20.5, ecoTemp: 17, roomHysteresis: 0.3, summerTemp: 18, pumpReleaseTemp: 50, postRun: 300, schedule: [] });
+}
+
+// De gekozen bron van de CV-vraag werkt: de thermostaat altijd, Home Assistant als MQTT aan staat.
+const primaryOk = () => cfg.heating.source === 'thermostat' || (cfg.heating.source === 'ha' && cfg.mqtt.enabled);
+
 function status() {
   const s = sim, dist = 62.4, level = cfg.tank.height - dist, now = new Date();
   let liters = level / cfg.tank.height * cfg.tank.capacity;
@@ -102,13 +121,18 @@ function status() {
   const p = n => String(n).padStart(2, '0');
   return {
     name: cfg.system.name, uptime: Math.round((Date.now() - s.t0) / 1000), state: s.state, shadow: cfg.hw.shadow,
-    summer: s.outdoor >= cfg.heating.summerTemp, source: cfg.heating.source === 'thermostat' ? 'thermostat' : cfg.heating.fallback,
-    target: s.target, time: `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())} ${p(now.getHours())}:${p(now.getMinutes())}`,
+    summer: s.outdoor >= cfg.heating.summerTemp, source: primaryOk() ? cfg.heating.source : cfg.heating.fallback === 'off' ? 'none' : cfg.heating.fallback,
+    target: s.target,
+    why: { postRunLeft: s.postRunLeft || 0, burnerMinOnLeft: 0, burnerRestLeft: 0, chRequest: s.room < cfg.heating.comfortTemp,
+           chBlock: cfg.mode === 'off' ? 'modeOff' : cfg.mode === 'dhw' ? 'dhwOnly' : s.outdoor >= cfg.heating.summerTemp ? 'summer' : s.charging && cfg.dhw.priority ? 'dhwPriority' : null,
+           chPumpWaiting: !!s.chActive && !s.chPump, dhwCharging: s.charging,
+           dhwReason: cfg.mode !== 'off' && cfg.dhw.enabled ? 'comfort' : null, dhwSetpoint: cfg.mode !== 'off' && cfg.dhw.enabled ? cfg.dhw.setpoint : null },
+    time: `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())} ${p(now.getHours())}:${p(now.getMinutes())}`,
     temps: { boiler: s.boiler, dhw: s.dhw, flow: s.chPump ? s.boiler - 4 : 31, return: s.chPump ? s.boiler - 16 : 28,
              outdoor: s.outdoor, room: 16, humidity: 54 },
     out: { burner: s.burner, chPump: s.chPump, dhwPump: s.dhwPump },
     relays: [false, false, false, false],
-    faults: cfg.heating.source === 'thermostat' ? [] : ['demandFallback'],
+    faults: [...demoFaults, ...(primaryOk() ? [] : ['demandFallback'])],
     tank: { distance: dist, level, liters, pct, low: pct < cfg.tank.lowWarningPct },
     burner: { starts: s.starts, runSeconds: Math.round(s.run), liters: s.run / 3600 * cfg.burner.nozzleLph },
     usage: { today: 6.4, yesterday: 11.8, month: 142.5, lastMonth: 96.1, year: 1264, lastYear: 1810, total: s.run / 3600 * lph, price: cfg.tank.price, clock: true },
@@ -143,6 +167,15 @@ createServer((req, res) => {
     }
     if (url === '/api/relay-test') return cfg.hw.shadow ? json(res, { ok: true }) : json(res, { ok: false, error: 'Testen kan alleen in schaduwmodus' }, 409);
     if (url === '/api/wifi/scan') return json(res, { networks: [{ ssid: 'Thuisnetwerk', rssi: -58, secure: true }, { ssid: 'Buren', rssi: -81, secure: true }, { ssid: 'Gastennet', rssi: -72, secure: false }] });
+    // Alleen in deze nabootsing: storingen tonen om de meldingen te bekijken,
+    // bv. POST /mock/faults {"faults":["noHeatRise","boilerUnstable"]}.
+    if (url === '/mock/faults') { demoFaults = Array.isArray(data.faults) ? data.faults : []; return json(res, { ok: true }); }
+    if (url === '/api/fault-reset') { demoFaults = demoFaults.filter(f => f !== 'noHeatRise' && f !== 'boilerMismatch'); return json(res, { ok: true }); }
+    if (url === '/api/reset') {
+      if (data.scope === 'settings') { resetRegulation(); return json(res, cfg); }
+      if (data.scope === 'all') return json(res, { ok: true });
+      return json(res, { ok: false, error: 'Kies settings of all' }, 400);
+    }
     if (url === '/api/sim') { if (data.outdoor != null) sim.outdoor = data.outdoor; if (data.roomSetpoint != null) cfg.heating.comfortTemp = data.roomSetpoint; if (data.speed) simCtl.speed = data.speed; return json(res, { ok: true }); }
     if (['/api/wifi', '/api/restart', '/api/update'].includes(url)) return json(res, { ok: true });
     res.writeHead(404); res.end('Niet gevonden');

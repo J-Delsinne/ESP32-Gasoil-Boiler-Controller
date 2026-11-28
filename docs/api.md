@@ -31,6 +31,8 @@ Error responses are JSON: `{"ok": false, "error": "…"}`. The message text is D
 | POST | `/api/wifi` | Store Wi-Fi credentials and restart |
 | POST | `/api/sim` | Drive the simulated installation |
 | POST | `/api/restart` | Restart the controller |
+| POST | `/api/reset` | Restore the factory settings, or wipe everything |
+| POST | `/api/fault-reset` | Clear a locked fault (`noHeatRise`, `boilerMismatch`) after the cause has been checked |
 | POST | `/api/update` | Upload new firmware |
 
 ### GET /api/status
@@ -45,6 +47,7 @@ Error responses are JSON: `{"ok": false, "error": "…"}`. The message text is D
   "summer": false,
   "source": "thermostat",
   "target": null,
+  "why": { "postRunLeft": 0, "burnerMinOnLeft": 0, "burnerRestLeft": 0, "chRequest": false, "chBlock": null, "chPumpWaiting": false, "dhwCharging": false, "dhwReason": "comfort", "dhwSetpoint": 55 },
   "time": "2026-11-18 21:45",
   "temps": { "boiler": 58.3, "dhw": 48.8, "flow": 31.0, "return": 28.0, "outdoor": 2.0, "room": 19.5, "humidity": 57 },
   "out": { "burner": false, "chPump": false, "dhwPump": false },
@@ -65,14 +68,32 @@ Error responses are JSON: `{"ok": false, "error": "…"}`. The message text is D
 | `shadow` | `true` while shadow mode keeps the relays off |
 | `source` | Where the heating demand comes from right now: `ha`, `room`, `thermostat`, `on` or `none` |
 | `target` | Boiler target in °C, or `null` when nothing asks for heat |
+| `why` | Why the controller does what it does; see below |
 | `temps` | °C; `null` for a sensor that is missing or faulty. `room` and `humidity` come from the DHT11 |
 | `out` | What the control logic wants |
 | `relays` | What the relay outputs actually do. In shadow mode these stay `false` |
 | `inputs` | Raw state of the three optocoupler inputs, whether or not they are enabled |
-| `faults` | Any of `boilerSensor`, `dhwSensor`, `outdoorSensor`, `burnerLockout`, `overheat`, `demandFallback`, `dhwTimeout` |
+| `faults` | Any of `boilerSensor`, `dhwSensor`, `outdoorSensor`, `burnerLockout`, `overheat`, `demandFallback`, `dhwTimeout`, and from the sensor monitoring: `boilerUnstable`, `dhwUnstable`, `outdoorUnstable`, `flowUnstable` (the reading jumps and is not trusted), `boilerMismatch` (the boiler reads far below the flow; locked after a minute) and `noHeatRise` (the burner ran without the boiler getting warmer; locked). A locked fault stays until `POST /api/fault-reset` |
+| `temps` | The raw readings, also for a sensor that is not trusted, so the interface shows what the sensor says |
 | `tank` | `distance` and `level` in cm, `liters`, `pct`, and `low` when below the warning level |
 | `burner` | Totals since installation; `liters` is estimated from run time and nozzle flow |
 | `usage` | Estimated litres per period; `price` is the price per litre; `clock` tells whether the time is synchronised |
+
+The `why` object explains the current behaviour. It never influences the control logic. Times are in seconds; `0` means "not applicable".
+
+| Field | Meaning |
+|---|---|
+| `postRunLeft` | Remaining pump overrun after the demand ended |
+| `burnerMinOnLeft` | The burner stays on at least this long (minimum run time), even when the demand is gone |
+| `burnerRestLeft` | There is demand and the boiler is cold enough, but the burner may only start after this rest time |
+| `chRequest` | The active demand source asks for heating |
+| `chBlock` | Why heating is not allowed: `modeOff`, `dhwOnly`, `summer`, `dhwPriority`, or `null` |
+| `chPumpWaiting` | Heating is active, but the pump waits until the boiler reaches its release temperature |
+| `dhwCharging` | The hot-water tank is being charged |
+| `dhwReason` | Which setpoint applies: `comfort` (inside the schedule), `eco` (outside it), `legionella`, or `null` when hot water is off |
+| `dhwSetpoint` | The temperature the tank has to reach right now |
+
+Whether the demand comes from the reserve source is in `faults` (`demandFallback`), and the source itself is in `source`.
 
 ### GET and POST /api/config
 
@@ -160,6 +181,19 @@ Only while simulation mode is on (`hw.simulation` in the settings); otherwise `4
 | `tap` | Draw hot water for five simulated minutes |
 | `reset` | Start the simulated installation again from cold |
 
+### POST /api/reset
+
+```json
+{ "scope": "settings" }
+```
+
+| `scope` | Effect |
+|---|---|
+| `settings` | Puts the control settings back to the factory preset: heating curve, burner, hot water, summer limit, pump release temperature, pump overrun and both schedules. Everything that belongs to the installation stays: tank, nozzle flow and oil price, demand source and its reserve, relays and inputs, name, passwords, Wi-Fi and MQTT. Returns the resulting settings, like `POST /api/config` |
+| `all` | Erases the whole non-volatile storage (settings, Wi-Fi, passwords, sensor roles, burner hours) and restarts. The controller comes back as a new device: shadow mode on and the open setup hotspot |
+
+Any other value gives `400`. The factory preset itself is `factorySettings()` in [`Presets.h`](../firmware/lib/control/src/Presets.h); see [architecture.md](architecture.md#factory-preset).
+
 ### POST /api/update
 
 Multipart upload of a firmware file, as built by `pio run -e board` (`firmware/.pio/build/board/firmware.bin`). All relays are switched off when the upload starts. After a successful upload the controller restarts into the new firmware.
@@ -187,3 +221,6 @@ curl -F "firmware=@firmware.bin" http://mazoutketel.local/api/update
 | `set wachtwoord` | Clear the interface password |
 | `set hotspot [password]` | Set the password of the emergency hotspot (8 to 63 characters); without a password, restore the default |
 | `test <1..4>` | Switch a relay on for two seconds (shadow mode only) |
+| `storing wissen` | Clear a locked fault after the cause has been checked |
+| `fabrieksreset regeling` | Put the control settings back to the factory preset; the installation settings stay |
+| `fabrieksreset alles` | Erase everything, including Wi-Fi, passwords and counters, and restart |
